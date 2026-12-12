@@ -3,8 +3,9 @@
 //! The compact models in [crate::sr] run anywhere on the processor. The
 //! photo models here are far heavier (a transformer and a 23-block residual
 //! network): they run on the graphics card through Burn's wgpu backend
-//! (Vulkan on Android, Linux and Windows, Metal on a Mac), as RePixel runs
-//! them, and are offered only where a card answers ([available]).
+//! (Vulkan on Linux and Windows, Metal on a Mac), as RePixel runs them, and
+//! are offered only where a card answers ([available]). The Android build
+//! leaves this module out: they proved too heavy for a tablet's card.
 //!
 //! - [`dat`]: DAT-2, Philip Hofmann's `4xBHI_dat2_real` (CC BY 4.0).
 //! - [`rrdb`]: RRDBNet, Real-ESRGAN's `RealESRGAN_x4plus`.
@@ -46,15 +47,9 @@ impl Kind {
     /// The largest tile the network takes on a side, in input pixels.
     /// DAT's attention holds 256 × 256 weights per head and window; x4plus
     /// holds 64 features for each of sixteen output pixels per input pixel.
-    ///
-    /// A phone or tablet's card shares its memory with everything else on
-    /// the device, so tiles there are smaller.
     fn window(self) -> u32 {
-        let mobile = mobile();
         match self {
-            Kind::Dat if mobile => 128,
             Kind::Dat => 256,
-            Kind::Rrdb if mobile => 256,
             Kind::Rrdb => 384,
         }
     }
@@ -62,14 +57,6 @@ impl Kind {
 
 /// The overlap tiles fade across, in input pixels.
 const OVERLAP: u32 = 32;
-
-/// Whether to run as on a phone or tablet, whose card shares the device's
-/// memory with everything else on it: smaller tiles, and memory handed out
-/// a buffer at a time. So on Android, and anywhere `GV_GPU_MOBILE` is set
-/// (for trying those settings on a desk).
-fn mobile() -> bool {
-    cfg!(target_os = "android") || std::env::var_os("GV_GPU_MOBILE").is_some()
-}
 
 /// The card's name and driver, once it has been set up, for reports.
 static ADAPTER: OnceLock<String> = OnceLock::new();
@@ -79,23 +66,12 @@ pub fn adapter() -> Option<&'static str> {
     ADAPTER.get().map(String::as_str)
 }
 
-/// Set the card up, once, before anything else uses it. On a phone or
-/// tablet the runtime's defaults do not hold: it sizes its memory pools
-/// against the card's heap, which there is the whole device's memory, and
-/// queues long runs of work before any of it is sent. There, each buffer
-/// gets a page of its own and work is sent in short runs.
+/// Set the card up, once, before anything else uses it, and keep its name.
 fn set_up() {
     static DONE: OnceLock<()> = OnceLock::new();
     DONE.get_or_init(|| {
-        use burn::backend::wgpu::{graphics::AutoGraphicsApi, try_init_setup, MemoryConfiguration, RuntimeOptions, WgpuDevice};
-        let options = if mobile() {
-            RuntimeOptions { tasks_max: 8, memory_config: MemoryConfiguration::ExclusivePages }
-        } else {
-            match RuntimeOptions::try_default() {
-                Ok(options) => options,
-                Err(_) => return,
-            }
-        };
+        use burn::backend::wgpu::{graphics::AutoGraphicsApi, try_init_setup, RuntimeOptions, WgpuDevice};
+        let Ok(options) = RuntimeOptions::try_default() else { return };
         if let Ok(setup) = try_init_setup::<AutoGraphicsApi>(&WgpuDevice::default(), options) {
             let info = setup.adapter.get_info();
             let _ = ADAPTER.set(format!("{} ({:?}, {} {})", info.name, info.backend, info.driver, info.driver_info));

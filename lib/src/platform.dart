@@ -94,44 +94,6 @@ Future<bool> requestStorageAccess() async {
 
 const MethodChannel _media = MethodChannel('generativeview/media');
 
-/// What this device is and how the app's last few runs ended, as Android
-/// recorded it, as text to copy: for telling why something took the app
-/// down. Empty where there is nothing to tell (not Android, or too old).
-Future<String> androidLastExits() async {
-  if (!Platform.isAndroid) return '';
-  try {
-    final j = await _media.invokeMapMethod<String, dynamic>('lastExits');
-    if (j == null) return '';
-    const reasons = {
-      1: 'exited by itself',
-      2: 'killed by a signal',
-      3: 'killed: the device was out of memory',
-      4: 'crashed (app code)',
-      5: 'crashed (native code)',
-      6: 'not responding',
-      9: 'killed: used too much of a resource',
-      10: 'closed by the user',
-      11: 'killed by the user',
-      12: 'killed: a dependency died',
-      13: 'killed by the system',
-    };
-    final lines = <String>['Device: ${j['device']} (${j['soc'] ?? 'unknown chip'}), Android ${j['android']}'];
-    for (final e in (j['exits'] as List? ?? const [])) {
-      if (e is! Map) continue;
-      final when = DateTime.fromMillisecondsSinceEpoch((e['time'] as num?)?.toInt() ?? 0);
-      final rss = ((e['rss'] as num?)?.toInt() ?? 0) ~/ 1024;
-      lines.add('$when: ${reasons[e['reason']] ?? 'reason ${e['reason']}'}, status ${e['status']}, $rss MB in use. ${e['description'] ?? ''}');
-      final trace = e['trace'] as String?;
-      if (trace != null && trace.isNotEmpty) lines.add(trace);
-    }
-    return lines.join('\n');
-  } on PlatformException {
-    return '';
-  } on MissingPluginException {
-    return '';
-  }
-}
-
 /// First frame of a video as JPEG bytes, via Android's own decoder.
 Future<Uint8List?> androidVideoFrame(String path) async {
   if (!Platform.isAndroid) return null;

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_state.dart';
-import '../platform.dart' show androidLastExits;
 import '../core/backends.dart';
 import '../core/models.dart';
 import '../core/piece_prompts.dart';
@@ -537,10 +536,8 @@ class _UpscalePanelState extends State<UpscalePanel> {
                                 ),
                                 TextButton(
                                   key: const ValueKey<String>('upscale-gpu-details'),
-                                  onPressed: () async {
-                                    final exits = await androidLastExits();
-                                    final text = ['GenerativeView graphics card report', 'Stopped while: ${_gpu?.stage ?? ''}', exits].where((l) => l.isNotEmpty).join('\n');
-                                    await Clipboard.setData(ClipboardData(text: text));
+                                  onPressed: () {
+                                    Clipboard.setData(ClipboardData(text: 'GenerativeView graphics card report\nStopped while: ${_gpu?.stage ?? ''}'));
                                     widget.state.notice('Copied the details');
                                   },
                                   child: const Text('Copy details'),

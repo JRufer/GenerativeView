@@ -35,18 +35,12 @@ unicode-properties = { version = "0.1", default-features = false, features = ["g
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 
 # The graphics-card engine for the larger upscale models (see src/gpu): Burn
-# on wgpu, as RePixel runs them (Vulkan on Android, Linux and Windows, Metal
-# on a Mac). Optional, so the core still builds without a GPU stack.
-burn = { version = "=0.22.1", default-features = false, features = ["std", "wgpu"], optional = true }
+# on wgpu, as RePixel runs them (Vulkan on Linux and Windows, Metal on a
+# Mac). Optional: the Android build leaves it out (tool/build-android-core.sh).
+burn = { version = "=0.22.1", default-features = false, features = ["std", "wgpu", "autotune", "fusion"], optional = true }
 cubecl-environment = { version = "=0.11.4", default-features = false, features = ["std"], optional = true }
 safetensors = { version = "0.6", optional = true }
 thiserror = { version = "2", optional = true }
-
-# Kernel autotuning and operation fusion, as RePixel runs with on a desk. Not
-# on Android: both add work and memory before the first tile on a card that
-# shares the device's memory, and neither has been seen to help there.
-[target.'cfg(not(target_os = "android"))'.dependencies]
-burn = { version = "=0.22.1", default-features = false, features = ["std", "wgpu", "autotune", "fusion"], optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 burn = { version = "=0.22.1", default-features = false, features = ["std", "wgpu", "autotune", "fusion", "metal"], optional = true }

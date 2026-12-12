@@ -1017,6 +1017,9 @@ impl Engine {
                 let dir = crate::sr::model_dir(&self.data_dir);
                 let models: Vec<Value> = crate::sr::MODELS
                     .iter()
+                    // A build without the graphics-card engine (Android)
+                    // does not offer the models that need it.
+                    .filter(|m| cfg!(feature = "gpu") || m.runs == crate::sr::Runs::Processor)
                     .map(|m| {
                         let here = |f: &crate::sr::ModelFile| std::fs::metadata(dir.join(f.file)).map_or(false, |md| md.len() == f.bytes);
                         let files: Vec<Value> = m.files.iter().map(|f| json!({ "file": f.file, "bytes": f.bytes, "installed": here(f) })).collect();
