@@ -615,20 +615,37 @@ impl Engine {
                 // where the app died, and the card is left alone until the
                 // user asks for it again (see `gpu_probe`).
                 let on_gpu = info.runs != crate::sr::Runs::Processor;
-                let stage = |text: &str| {
-                    if on_gpu {
-                        // With how much memory the app holds, where that can be read.
+                // The note: which model, on which card, what it is doing, and
+                // how much memory the app holds (and in how many mappings),
+                // where that can be read.
+                let write_note = {
+                    let run_note = run_note.clone();
+                    move |text: &str| {
                         let rss = std::fs::read_to_string("/proc/self/statm")
                             .ok()
                             .and_then(|t| t.split_whitespace().nth(1).and_then(|pages| pages.parse::<u64>().ok()))
                             .map_or(String::new(), |pages| format!(", {} MB in use", pages * 4096 / 1_048_576));
+                        let maps = std::fs::read_to_string("/proc/self/maps").map_or(String::new(), |t| format!(" in {} mappings", t.lines().count()));
                         #[cfg(feature = "gpu")]
                         let card = crate::gpu::adapter().map_or(String::new(), |a| format!(" on {a}"));
                         #[cfg(not(feature = "gpu"))]
                         let card = String::new();
-                        let _ = std::fs::write(&run_note, format!("{} ({}){card}: {text}{rss}", info.name, info.files[0].file));
+                        let _ = std::fs::write(&run_note, format!("{} ({}){card}: {text}{rss}{maps}", info.name, info.files[0].file));
                     }
                 };
+                // The tile being run, for the steps within it to add to.
+                let tile = std::sync::Arc::new(parking_lot::Mutex::new(String::new()));
+                let stage = |text: &str| {
+                    if on_gpu {
+                        *tile.lock() = text.to_string();
+                        write_note(text);
+                    }
+                };
+                #[cfg(feature = "gpu")]
+                if on_gpu {
+                    let (tile, write_note) = (tile.clone(), write_note.clone());
+                    crate::gpu::watch(Some(Box::new(move |step| write_note(&format!("{}, past {step}", tile.lock())))));
+                }
                 let run = || -> Result<(std::path::PathBuf, crate::sr::enhance::Report), String> {
                     stage("loading the model onto the graphics card");
                     let model = load_enlarger(&dir, info, denoise)?;
@@ -651,6 +668,8 @@ impl Engine {
                 };
                 let outcome = run();
                 if on_gpu {
+                    #[cfg(feature = "gpu")]
+                    crate::gpu::watch(None);
                     let _ = std::fs::remove_file(&run_note);
                 }
                 match outcome {

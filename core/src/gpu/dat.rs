@@ -1,7 +1,7 @@
 // Taken from RePixel (https://github.com/JRufer/re-pixel, crates/upscale-burn/src/dat.rs, at
 // commit 8376ce4), MIT OR Apache-2.0, with its `use` paths changed to fit this
-// crate and one call added, marked "GenerativeView", that lets the card catch up
-// between groups. See THIRD_PARTY_NOTICES.md.
+// crate and calls added, marked "GenerativeView", that let the card catch up
+// after each block and attention branch and say how far a pass has got. See THIRD_PARTY_NOTICES.md.
 //
 //! DAT on Burn: the Dual Aggregation Transformer for image super-resolution (Chen et al., "Dual Aggregation
 //! Transformer for Image Super-Resolution", ICCV 2023, arXiv 2308.03364) in the form Philip Hofmann's published DAT-2
@@ -489,6 +489,11 @@ impl Dat {
             let out = softmax(attn, 3).matmul(v).swap_dims(1, 2).reshape([rows, cols, wh, ww, half]).permute([4, 0, 2, 1, 3]).reshape([half, hp, wp]);
             let out = if shifted { roll(out, dy, dx) } else { out };
             outs.push(out.narrow(1, 0, h).narrow(2, 0, w).reshape([half, h * w]));
+            // GenerativeView: a branch's attention is the largest thing the
+            // network holds (every window's tokens against each other, and
+            // the softmax's working copies of it); it is let go before the
+            // next branch's is made.
+            super::settle(device);
         }
         Tensor::cat(outs, 0).transpose()
     }
@@ -551,15 +556,17 @@ impl Dat {
         let mean = Tensor::<4>::from_data(TensorData::new(MEAN.to_vec(), [1, 3, 1, 1]), device);
         let features = self.first.forward(x - mean.clone());
         let mut t = self.before.forward(tokens(features.clone()));
-        for group in &self.groups {
+        for (g, group) in self.groups.iter().enumerate() {
             let input = t.clone();
-            for block in &group.blocks {
+            for (b, block) in group.blocks.iter().enumerate() {
                 t = self.block(block, t, h, w, device);
+                // GenerativeView: let the card catch up and hand memory back
+                // before the next block is queued (see `super::settle`), and
+                // say how far the pass has got.
+                super::settle(device);
+                super::step(&format!("group {} of {}, block {} of {}", g + 1, self.groups.len(), b + 1, group.blocks.len()));
             }
             t = input + tokens(group.conv.forward(picture(t, h, w)));
-            // GenerativeView: let the card catch up and hand memory back
-            // before the next group is queued (see `super::settle`).
-            super::settle(device);
         }
         let y = self.after_body.forward(picture(self.norm.forward(t), h, w)) + features;
         let mut y = leaky_relu(self.before_upsample.forward(y), SLOPE);

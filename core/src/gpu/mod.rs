@@ -52,7 +52,7 @@ impl Kind {
     fn window(self) -> u32 {
         let mobile = mobile();
         match self {
-            Kind::Dat if mobile => 160,
+            Kind::Dat if mobile => 128,
             Kind::Dat => 256,
             Kind::Rrdb if mobile => 256,
             Kind::Rrdb => 384,
@@ -113,9 +113,56 @@ pub(crate) fn settle(device: &Device) {
     device.memory_cleanup();
 }
 
-/// Runs `work`, turning a panic inside Burn or the GPU layer into `None`.
-/// Whoever gets `None` drops everything the closure touched.
+/// Who hears how far a network's pass has got (see [watch]).
+static WATCHER: Mutex<Option<Box<dyn Fn(&str) + Send>>> = Mutex::new(None);
+
+/// Have `watcher` told each step a network's pass reaches (which group and
+/// block), until it is taken away with `None`. For the note that says
+/// where a run was if the app does not survive it.
+pub fn watch(watcher: Option<Box<dyn Fn(&str) + Send>>) {
+    *WATCHER.lock().unwrap_or_else(PoisonError::into_inner) = watcher;
+}
+
+/// A network's pass has reached `text`.
+pub(crate) fn step(text: &str) {
+    if let Some(watcher) = WATCHER.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
+        watcher(text);
+    }
+}
+
+/// What the last panic anywhere in the process said, and where. Burn and
+/// the GPU layer report what went wrong only by panicking, sometimes on a
+/// thread of their own, so the words are kept for the error that is shown.
+static LAST_PANIC: Mutex<String> = Mutex::new(String::new());
+
+/// Keep what panics say (see [LAST_PANIC]), once, on top of whatever is
+/// already done with them.
+fn keep_panics() {
+    static DONE: OnceLock<()> = OnceLock::new();
+    DONE.get_or_init(|| {
+        let before = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let said = info.payload().downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| info.payload().downcast_ref::<String>().cloned()).unwrap_or_default();
+            let at = info.location().map_or(String::new(), |l| format!(" ({}:{})", l.file().rsplit('/').next().unwrap_or(""), l.line()));
+            // The start of it: a validation error can run to pages.
+            let said: String = said.chars().take(600).collect();
+            *LAST_PANIC.lock().unwrap_or_else(PoisonError::into_inner) = format!("{said}{at}");
+            before(info);
+        }));
+    });
+}
+
+/// What went wrong on the card, in its own words, for the end of an error.
+fn reason() -> String {
+    let said = std::mem::take(&mut *LAST_PANIC.lock().unwrap_or_else(PoisonError::into_inner));
+    if said.is_empty() { String::new() } else { format!(" The card said: {said}") }
+}
+
+/// Runs `work`, turning a panic inside Burn or the GPU layer into `None`
+/// (what it said is kept for [reason]). Whoever gets `None` drops
+/// everything the closure touched.
 fn guarded<T>(work: impl FnOnce() -> T) -> Option<T> {
+    keep_panics();
     catch_unwind(AssertUnwindSafe(work)).ok()
 }
 
@@ -228,7 +275,7 @@ impl GpuModel {
                     Kind::Rrdb => rrdb::Rrdb::from_safetensors(&bytes, &device).map(|n| Network::Rrdb(Box::new(n))),
                 })
             })
-            .ok_or("The graphics card stopped while loading the model.")?
+            .ok_or_else(|| format!("The graphics card stopped while loading the model.{}", reason()))?
             .map_err(|e| format!("{} is not the model expected: {e}", path.display()))?;
         Ok(GpuModel { net, kind, device, stream })
     }
@@ -245,7 +292,7 @@ impl GpuModel {
                 })
             })
             .flatten()
-            .ok_or("The graphics card stopped while upscaling. Try again, or use a model that runs on the processor.")?;
+            .ok_or_else(|| format!("The graphics card stopped while upscaling.{}", reason()))?;
         let s = self.scale() as usize;
         if out.len() != w * s * h * s * 3 {
             return Err(format!("a {w} × {h} tile came back the wrong size"));
@@ -272,7 +319,9 @@ impl GpuModel {
             }
             let input = tiling::extract(picture.as_raw(), w, h, 3, tile.input).map_err(|e| e.to_string())?;
             let output = self.run(&input, tile.input.w as usize, tile.input.h as usize)?;
-            self.stream.executes(|| guarded(|| settle(&self.device)));
+            if self.stream.executes(|| guarded(|| settle(&self.device))).is_none() {
+                return Err(format!("The graphics card stopped between tiles.{}", reason()));
+            }
             blend.add(tile, s, OVERLAP, (w, h), &output).map_err(|e| e.to_string())?;
         }
         progress(total, total);
