@@ -213,7 +213,13 @@ class _UpscalePanelState extends State<UpscalePanel> {
   late bool _keepSize = widget.detail;
 
   bool get _detailOffered => widget.state.regionFinder != null && _refinable;
-  bool get _detailOn => _detailOffered && _detail.on;
+
+  /// Faces and hands are found here but redrawn on the server, so they
+  /// go with the server's part of an upscale: off whenever refining on a
+  /// server is off (unless the panel was opened to fix them and nothing
+  /// else).
+  bool get _detailAllowed => _refine || widget.detail;
+  bool get _detailOn => _detailOffered && _detailAllowed && _detail.on;
 
   /// Only the detail pass: nothing upscaled or refined.
   bool get _detailOnly => _detailOn && _keepSize && !_refine;
@@ -672,8 +678,17 @@ class _UpscalePanelState extends State<UpscalePanel> {
               onFound: (found) => _found = found,
               path: many ? null : item.path,
               aspect: item.width > 0 && item.height > 0 ? item.width / item.height : 1,
-              enabled: !_busy,
+              enabled: !_busy && _detailAllowed,
             ),
+            if (!_detailAllowed)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'Faces and hands are redrawn on a server. Turn on "Then refine on a server" to use them.',
+                  key: ValueKey<String>('upscale-detail-needs-server'),
+                  style: TextStyle(fontSize: 12, color: Palette.faint, height: 1.35),
+                ),
+              ),
             if (_detailOn && servers.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
