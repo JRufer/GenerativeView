@@ -1,9 +1,0 @@
-4xBHI_dat2_real (Photo upscale model)
-
-The Photo upscale model (Detailed) is 4xBHI_dat2_real by Philip Hofmann, published at
-https://github.com/Phhofm/models/releases/tag/4xBHI_dat2_real and downloaded when first
-used. It is licensed under the Creative Commons Attribution 4.0 International licence
-(CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
-
-The model file is used as published, without changes. Pictures upscaled with it are
-made with 4xBHI_dat2_real by Philip Hofmann.

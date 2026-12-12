@@ -653,21 +653,15 @@ fn upscale_runs_and_reports() {
     let lib = tempfile::tempdir().unwrap();
     let root = lib.path().canonicalize().unwrap();
     let models = h.call("upscale_models", json!({}));
-    // Two that run on the processor, and the photo model's two versions,
-    // which need a graphics card; each says where its files come from.
+    // The two models, each saying where its files come from; the General
+    // model comes with its weak-denoise sibling.
     let list = models["models"].as_array().unwrap();
-    assert_eq!(list.iter().map(|m| m["id"].as_str().unwrap()).collect::<Vec<_>>(), ["general", "anime", "photo", "photo-fast"]);
+    assert_eq!(list.iter().map(|m| m["id"].as_str().unwrap()).collect::<Vec<_>>(), ["general", "anime"]);
     assert_eq!(list[0]["installed"], false);
     assert!(models["source"].as_str().unwrap().starts_with("https://github.com/xinntao/Real-ESRGAN/"));
+    assert!(list[1]["source"].as_str().unwrap().starts_with("https://github.com/xinntao/Real-ESRGAN/"));
     assert_eq!(list[0]["files"].as_array().unwrap().len(), 2);
     assert_eq!(list[0]["files"][1]["file"], "realesr-general-wdn-x4v3.pth");
-    assert_eq!((list[0]["gpu"].as_bool(), list[2]["gpu"].as_bool(), list[3]["gpu"].as_bool()), (Some(false), Some(true), Some(true)));
-    assert_eq!((list[2]["version_of"].as_str(), list[2]["version"].as_str()), (Some("photo"), Some("Detailed")));
-    assert_eq!((list[3]["version_of"].as_str(), list[3]["version"].as_str()), (Some("photo"), Some("Faster")));
-    assert!(list[2]["source"].as_str().unwrap().contains("Phhofm/models"));
-    assert!(list[2]["credit"].as_str().unwrap().contains("Philip Hofmann"));
-    assert!(list[0]["credit"].is_null());
-    assert_eq!(models["gpu_built"], cfg!(feature = "gpu"));
     assert_eq!(models["max_shrink"], 4);
     write_png(&root.join("a.png"), 3, &[("parameters", "a fox\nSteps: 20, Seed: 7")]);
     // Without the model: an error event, not a crash.
@@ -692,20 +686,6 @@ fn upscale_runs_and_reports() {
     assert!(h.engine.call("upscale", &json!({ "path": a, "model": "general", "factor": 2.0, "detail": "5" })).is_err());
     for detail in ["auto", "full", "2", "4"] {
         assert!(h.engine.call("upscale", &json!({ "path": a, "model": "general", "factor": 2.0, "detail": detail, "denoise": 0.5, "sharpen": 0.3 })).is_ok(), "{detail}");
-    }
-    // A run on the graphics card that never came back leaves a note of how
-    // far it got: the card is then left alone, and the note is what is
-    // told, until the user asks for the card again.
-    #[cfg(feature = "gpu")]
-    {
-        let note = h._dirs.path().join("data").join("gpu-run.pending");
-        std::fs::write(&note, "Photo (x.pth): running tile 2 of 6 of a 640 × 480 picture").unwrap();
-        let probe = h.call("gpu_probe", json!({}));
-        assert_eq!((probe["available"].as_bool(), probe["crashed"].as_bool()), (Some(false), Some(true)));
-        assert_eq!(probe["stage"], "Photo (x.pth): running tile 2 of 6 of a 640 × 480 picture");
-        let probe = h.call("gpu_probe", json!({ "retry": true }));
-        assert_eq!(probe["crashed"], false);
-        assert!(!note.exists());
     }
     // How much of its size a picture's detail is, for the panel to say.
     let detail = h.call("detail_scale", json!({ "path": a }))["detail"].as_u64().unwrap();

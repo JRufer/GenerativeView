@@ -57,9 +57,7 @@ const List<(String, List<Credit>)> credits = [
       Credit('rusqlite', 'SQLite from Rust', 'MIT', 'https://github.com/rusqlite/rusqlite'),
       Credit('image', 'Reading PNG, JPEG, WebP, GIF and BMP', 'MIT / Apache-2.0', 'https://github.com/image-rs/image'),
       Credit('fast_image_resize', 'Thumbnails', 'MIT / Apache-2.0', 'https://github.com/Cykooz/fast_image_resize'),
-      Credit('Burn', 'The larger upscale models, on the graphics card', 'MIT / Apache-2.0', 'https://burn.dev'),
-      Credit('wgpu', 'Reaching the graphics card (Vulkan, Metal)', 'MIT / Apache-2.0', 'https://wgpu.rs'),
-      Credit('RePixel', 'The upscaler\'s enhancement steps, tiling and photo networks', 'MIT / Apache-2.0', 'https://github.com/JRufer/re-pixel'),
+      Credit('RePixel', 'The upscaler\'s enhancement steps', 'MIT / Apache-2.0', 'https://github.com/JRufer/re-pixel'),
       Credit('jpeg-encoder', 'Saving thumbnails; based in part on the work of the Independent JPEG Group', 'MIT / Apache-2.0, IJG', 'https://github.com/vstroebel/jpeg-encoder'),
       Credit('gemm', 'Matrix arithmetic for upscaling and content search', 'MIT', 'https://github.com/sarah-ek/gemm'),
       Credit('Rayon', 'Using every core', 'MIT / Apache-2.0', 'https://github.com/rayon-rs/rayon'),
@@ -87,7 +85,6 @@ const List<(String, List<Credit>)> credits = [
     'Models and data',
     [
       Credit('Real-ESRGAN', 'The upscale models, by Xintao Wang', 'BSD-3-Clause', 'https://github.com/xinntao/Real-ESRGAN'),
-      Credit('4xBHI_dat2_real', 'The Photo upscale model, by Philip Hofmann', 'CC BY 4.0', 'https://github.com/Phhofm/models/releases/tag/4xBHI_dat2_real'),
       Credit('DataComp CLIP ViT-B/32', 'The content-search model, by LAION, trained with OpenCLIP', 'MIT', 'https://huggingface.co/laion/CLIP-ViT-B-32-DataComp.XL-s13B-b90K'),
       Credit('pyspellchecker', 'The English word list for the spelling check', 'MIT', 'https://github.com/barrust/pyspellchecker'),
       Credit('Civitai', 'Model and LoRA lookups, when asked for', 'Web service', 'https://civitai.com'),

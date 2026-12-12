@@ -13,16 +13,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../core"
 
 if [ "$#" -gt 0 ]; then abis=("$@"); else abis=(arm64-v8a armeabi-v7a x86_64); fi
-# Android builds leave the graphics-card engine (Burn on wgpu) out: the
-# Photo upscale models it runs proved too heavy for a tablet's card (tried
-# on a Galaxy Tab S10 Ultra: the faster one ran but slowly, the detailed one
-# did not get through a tile), so they are not offered there.
 targets=()
 for abi in "${abis[@]}"; do targets+=(-t "$abi"); done
 
 cargo ndk "${targets[@]}" --platform 24 \
   -o ../android/app/src/main/jniLibs \
-  build --release --lib --no-default-features
+  build --release --lib
 
 # A C++ symbol left undefined here does not fail the build: the app fails to
 # start on the device instead. Nothing else on Android provides them.

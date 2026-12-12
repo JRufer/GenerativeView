@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../core/backends.dart';
@@ -91,10 +90,6 @@ class _UpscalePanelState extends State<UpscalePanel> {
   late bool _keepMetadata = widget.state.prefFlag('pref_keep_metadata', true);
   bool _busy = false;
 
-  /// Whether a graphics card answers here, once asked; the Photo models
-  /// need one.
-  GpuStatus? _gpu;
-
   /// The steps around the model: how much of its size the picture's detail
   /// is taken to be (auto, full, or 2 to 4), how strongly the General model
   /// denoises and how much to sharpen after, both in percent.
@@ -104,47 +99,6 @@ class _UpscalePanelState extends State<UpscalePanel> {
 
   /// What the detail check finds in the (one) picture, once measured.
   int? _measured;
-
-  /// The models as listed: one line for each choice, a choice with
-  /// versions under its first.
-  List<UpscaleModel> get _choices {
-    final seen = <String>{};
-    return [
-      for (final m in widget.models.models)
-        if (seen.add(m.choice)) m,
-    ];
-  }
-
-  /// The versions of the choice [m] is listed under, if it has any.
-  List<UpscaleModel> _versions(UpscaleModel m) => [
-    for (final v in widget.models.models)
-      if (v.versionOf != null && v.choice == m.choice) v,
-  ];
-
-  /// Why a model cannot run here, or null when it can.
-  String? _unavailable(UpscaleModel m) {
-    if (!m.gpu) return null;
-    final gpu = _gpu;
-    if (!widget.models.gpuBuilt) return 'Not available: this build has no graphics-card engine.';
-    if (gpu == null) return 'Checking for a graphics card…';
-    if (gpu.crashed) return 'Turned off: the app stopped last time while the graphics card was in use.';
-    if (!gpu.available) return 'Not available: no graphics card answered on this device.';
-    return null;
-  }
-
-  Future<void> _askGpu({bool retry = false}) async {
-    if (!widget.models.models.any((m) => m.gpu) || !widget.models.gpuBuilt) return;
-    final gpu = await widget.state.gpuProbe(retry: retry);
-    if (!mounted) return;
-    setState(() {
-      _gpu = gpu;
-      // A choice that cannot run here gives way to the first that can.
-      final chosen = _chosen;
-      if (chosen != null && _unavailable(chosen) != null) {
-        _model = widget.models.models.firstWhere((m) => _unavailable(m) == null, orElse: () => chosen).id;
-      }
-    });
-  }
 
   void _setEnhance({String? detail, double? denoise, double? sharpen}) {
     setState(() {
@@ -247,7 +201,6 @@ class _UpscalePanelState extends State<UpscalePanel> {
     // The model last used, if it is still on offer.
     final last = widget.state.prefText('pref_upscale_model', '');
     if (widget.models.models.any((m) => m.id == last)) _model = last;
-    _askGpu();
     if (widget.items.length == 1) {
       widget.state.detailScale(widget.items.single).then((k) {
         if (mounted) setState(() => _measured = k);
@@ -387,10 +340,8 @@ class _UpscalePanelState extends State<UpscalePanel> {
   bool get _canStart {
     if (_busy) return false;
     if (_detailOnly) return _server != null;
-    final chosen = _chosen;
-    final runs = chosen != null && _unavailable(chosen) == null;
-    if (_refine && _server != null) return _hiresScale <= 1 || runs;
-    return runs && _factor != null;
+    if (_refine && _server != null) return _hiresScale <= 1 || _chosen != null;
+    return _chosen != null && _factor != null;
   }
 
   /// Whether a model is used at all: not by a hires fix at the picture's
@@ -429,126 +380,31 @@ class _UpscalePanelState extends State<UpscalePanel> {
           if (!_detailOnly) ...[
           const PanelHeading('Model'),
           RadioGroup<String>(
-            groupValue: _chosen?.choice ?? _model,
+            groupValue: _model,
             onChanged: (v) {
-              if (_busy || v == null) return;
-              final first = widget.models.models.firstWhere((m) => m.choice == v);
-              if (_unavailable(first) != null) return;
-              setState(() => _model = first.id);
+              if (!_busy && v != null) setState(() => _model = v);
             },
             child: Column(
               children: [
-                for (final m in _choices) ...[
+                for (final m in widget.models.models)
                   RadioListTile<String>(
-                    key: ValueKey<String>('upscale-model-${m.choice}'),
-                    value: m.choice,
-                    enabled: !_busy && _unavailable(m) == null,
+                    key: ValueKey<String>('upscale-model-${m.id}'),
+                    value: m.id,
+                    enabled: !_busy,
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: Row(
-                      children: [
-                        Text(m.name, style: const TextStyle(fontSize: 13.5)),
-                        if (m.gpu) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Palette.line),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Text(
-                              'GPU',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Palette.muted),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                    title: Text(m.name, style: const TextStyle(fontSize: 13.5)),
                     subtitle: Text(
-                      [
-                        m.detail,
-                        _unavailable(m) ??
-                            (() {
-                              final shown = _chosen?.choice == m.choice ? _chosen! : m;
-                              final needed = widget.state.upscaleFilesNeeded(shown, extras: _denoise < 99.5);
-                              final runs = m.gpu ? 'Runs on the graphics card.' : 'Runs on the processor.';
-                              if (needed.isEmpty) return runs;
-                              final bytes = needed.fold(0, (sum, f) => sum + f.bytes);
-                              return '$runs ${formatBytes(bytes)}, downloaded once from github.com.';
-                            })(),
-                      ].join('\n'),
-                      key: ValueKey<String>('upscale-model-note-${m.choice}'),
+                      () {
+                        final needed = widget.state.upscaleFilesNeeded(m, extras: _denoise < 99.5);
+                        if (needed.isEmpty) return m.detail;
+                        final bytes = needed.fold(0, (sum, f) => sum + f.bytes);
+                        return '${m.detail}\n${formatBytes(bytes)}, downloaded once from github.com.';
+                      }(),
+                      key: ValueKey<String>('upscale-model-note-${m.id}'),
                       style: const TextStyle(fontSize: 12, color: Palette.muted),
                     ),
                   ),
-                  // Its versions, when it is the one chosen.
-                  if (_chosen?.choice == m.choice && _versions(m).length > 1)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(40, 0, 0, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final v in _versions(m))
-                                ChoiceChipButton(
-                                  key: ValueKey<String>('upscale-version-${v.id}'),
-                                  label: v.version ?? v.name,
-                                  selected: _model == v.id,
-                                  onTap: _busy ? null : () => setState(() => _model = v.id),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            [_chosen!.detail, ?_chosen!.credit].join('\n'),
-                            key: const ValueKey<String>('upscale-version-note'),
-                            style: const TextStyle(fontSize: 12, color: Palette.faint, height: 1.35),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (m.gpu && _gpu?.crashed == true)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 32),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_gpu!.stage.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8, right: 8),
-                                child: Text(
-                                  'It was ${_gpu!.stage}.',
-                                  key: const ValueKey<String>('upscale-gpu-stage'),
-                                  style: const TextStyle(fontSize: 12, color: Palette.faint, height: 1.35),
-                                ),
-                              ),
-                            Wrap(
-                              children: [
-                                TextButton(
-                                  key: const ValueKey<String>('upscale-gpu-retry'),
-                                  onPressed: _busy ? null : () => _askGpu(retry: true),
-                                  child: const Text('Try again'),
-                                ),
-                                TextButton(
-                                  key: const ValueKey<String>('upscale-gpu-details'),
-                                  onPressed: () {
-                                    Clipboard.setData(ClipboardData(text: 'GenerativeView graphics card report\nStopped while: ${_gpu?.stage ?? ''}'));
-                                    widget.state.notice('Copied the details');
-                                  },
-                                  child: const Text('Copy details'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
               ],
             ),
           ),

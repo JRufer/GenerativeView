@@ -640,16 +640,9 @@ void main() {
     await settle(tester);
     await pumpUntil(tester, () => find.byKey(const ValueKey('upscale-start')).evaluate().isNotEmpty, what: 'the upscale panel');
     await settle(tester);
-    // One line for each choice: the two that run anywhere, and Photo, which
-    // needs a graphics card and has two versions under the one name.
     expect(find.text('General'), findsOneWidget);
     expect(find.text('Art'), findsOneWidget);
-    expect(find.text('Photo'), findsOneWidget);
-    expect(find.byKey(const ValueKey('upscale-model-photo')), findsOneWidget);
-    expect(find.byKey(const ValueKey('upscale-model-photo-fast')), findsNothing);
-    expect(models!.models.map((m) => m.id), ['general', 'anime', 'photo', 'photo-fast']);
-    expect(models.models[2].gpu, isTrue);
-    expect(models.models[2].credit, contains('Philip Hofmann'));
+    expect(models!.models.map((m) => m.id), ['general', 'anime']);
     // The General model comes with its weak-denoise sibling, fetched only
     // when the denoise is turned down.
     expect(models.models.first.files.map((f) => f.file), ['realesr-general-x4v3.pth', 'realesr-general-wdn-x4v3.pth']);

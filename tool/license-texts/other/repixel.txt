@@ -1,8 +1,8 @@
-RePixel (enhancement pipeline, tiling and graphics-card networks)
+RePixel (the upscaler's enhancement steps)
 
-The upscaler's detail check, pass planning, sharpening, tile blending and its DAT and
-RRDBNet networks follow or are taken from RePixel, https://github.com/juansebsol/re-pixel
-(fork: https://github.com/JRufer/re-pixel), under its MIT licence.
+The upscaler's detail check, denoise strength, sharpening and its handling of
+transparency follow RePixel's enhancement pipeline, https://github.com/JRufer/re-pixel,
+under its MIT licence.
 
 MIT License
 

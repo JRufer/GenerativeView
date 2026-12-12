@@ -10,28 +10,24 @@ app and are shown in full under **More (⋮) → About → Open-source licences*
 | Part | Licence | Notices |
 | --- | --- | --- |
 | Flutter engine and framework, Dart packages | BSD-3-Clause, MIT, Apache-2.0, MPL-2.0 (`dbus`, unmodified, from pub.dev) | Collected by Flutter itself |
-| Rust crates in the core (`core/Cargo.lock`) | MIT, Apache-2.0, BSD, ISC, Zlib, BSL-1.0, CC0-1.0, Unicode-3.0, IJG; MPL-2.0 for `buildid` and `colored` only (unmodified, from crates.io; part of Burn's graphics-card stack) | `assets/licenses/rust.txt.gz` |
+| Rust crates in the core (`core/Cargo.lock`) | MIT, Apache-2.0, BSD, ISC, Zlib, BSL-1.0, CC0-1.0, Unicode-3.0, IJG | `assets/licenses/rust.txt.gz` |
 | SQLite (bundled by `rusqlite`) | Public domain | `assets/licenses/other.txt.gz` |
-| RePixel (upscaler pipeline, tiling, DAT and RRDBNet networks) | MIT | `assets/licenses/other.txt.gz` |
+| RePixel (the upscaler's enhancement steps) | MIT | `assets/licenses/other.txt.gz` |
 | libjxl, Brotli, Highway, skcms (JPEG XL encoder, through `gamut-jxl`) | BSD-3-Clause, MIT | `assets/licenses/other.txt.gz` |
 | English word list (pyspellchecker) | MIT | `assets/spelling/LICENSE-pyspellchecker.txt` |
 
 `assets/licenses/rust.txt.gz` is generated from `core/Cargo.lock` by
 `tool/gen-licenses.py`; CI fails if a dependency changes without it being
 re-run. The script also refuses any crate available only under a copyleft
-licence, except the two MPL-2.0 crates named above: they are used exactly as
-published ([buildid](https://github.com/jmesmon/buildid),
-[colored](https://github.com/mackwic/colored)), and the MPL covers only
-their own files.
+licence.
 
-## Code taken from other projects
+## Methods taken from other projects
 
-The on-device upscaler's enhancement steps (the detail check, pass planning,
-sharpening) follow **RePixel**'s pipeline, and its tile blending
-(`core/src/gpu/tiling.rs`) and the DAT and RRDBNet networks that run on the
-graphics card (`core/src/gpu/dat.rs`, `rrdb.rs`, `weights.rs`) are RePixel's
-own code, © 2026 the RePixel contributors, used under its MIT licence
-(RePixel is MIT OR Apache-2.0). Each file says where it came from.
+The on-device upscaler's enhancement steps (the detail check, the denoise
+strength by blending two sets of weights, sharpening, and how transparency
+is resized) follow **RePixel**'s pipeline, © 2026 the RePixel contributors,
+MIT OR Apache-2.0 (https://github.com/JRufer/re-pixel). The code here
+(`core/src/sr/enhance.rs`) is written for this app after it.
 
 ## Shared libraries shipped beside the app
 
@@ -53,8 +49,6 @@ their GPL-only parts, and may be replaced with your own builds.
 ## Downloaded on request, not shipped
 
 - **Real-ESRGAN** upscale models — BSD-3-Clause, © 2021 Xintao Wang.
-- **4xBHI_dat2_real**, the Photo upscale model (Detailed), by Philip Hofmann
-  — CC BY 4.0. Used as published; credited in the upscale panel and in About.
 - **DataComp CLIP ViT-B/32** content-search model, trained by LAION with
   OpenCLIP — MIT.
 

@@ -2961,28 +2961,6 @@ class AppState extends ChangeNotifier {
   Future<UpscaleModels> upscaleModels() async =>
       UpscaleModels.fromJson(await core.call('upscale_models') as Map<String, dynamic>);
 
-  /// Whether a graphics card answers on this device, for the upscale
-  /// models that need one. Asked once; [retry] asks again after a time it
-  /// never came back.
-  Future<GpuStatus> gpuProbe({bool retry = false}) {
-    if (retry) _gpuProbe = null;
-    return _gpuProbe ??= () async {
-      try {
-        final j = await core.call('gpu_probe', {'retry': retry}) as Map;
-        return GpuStatus(
-          built: j['built'] == true,
-          available: j['available'] == true,
-          crashed: j['crashed'] == true,
-          stage: j['stage'] as String? ?? '',
-        );
-      } catch (_) {
-        return const GpuStatus();
-      }
-    }();
-  }
-
-  Future<GpuStatus>? _gpuProbe;
-
   /// How many times larger [item] is than the detail it holds (1 = as
   /// sharp as its pixels): what the upscaler's detail check will find.
   Future<int> detailScale(MediaItem item) async {
@@ -3426,19 +3404,6 @@ class UpscaleJob {
       UpscaleJob(id, name, factor: factor, done: done ?? this.done, total: total ?? this.total, then: then);
 }
 
-/// Whether the graphics card can be used: whether this build has the
-/// engine for it at all, whether a card answered, and whether asking last
-/// time never came back (taken as no card until asked again).
-class GpuStatus {
-  const GpuStatus({this.built = false, this.available = false, this.crashed = false, this.stage = ''});
-  final bool built;
-  final bool available;
-  final bool crashed;
-
-  /// What the card was doing when the app last stopped under it.
-  final String stage;
-}
-
 /// One file of an upscale model.
 class UpscaleFile {
   const UpscaleFile(this.file, this.bytes, {this.installed = false});
@@ -3457,10 +3422,6 @@ class UpscaleModel {
     required this.installed,
     this.source = '',
     this.files = const [],
-    this.gpu = false,
-    this.versionOf,
-    this.version,
-    this.credit,
   });
   final String id;
   final String name;
@@ -3477,20 +3438,6 @@ class UpscaleModel {
   /// The model's file first, then any that go with it.
   final List<UpscaleFile> files;
 
-  /// Needs a graphics card.
-  final bool gpu;
-
-  /// The choice this is one version of (the id it is listed under), and
-  /// what this version is called there.
-  final String? versionOf;
-  final String? version;
-
-  /// Who to credit, where its licence asks.
-  final String? credit;
-
-  /// The id it is listed under: its own, or the choice it is a version of.
-  String get choice => versionOf ?? id;
-
   /// Every file of it, together.
   int get totalBytes => files.isEmpty ? bytes : files.fold(0, (sum, f) => sum + f.bytes);
 }
@@ -3503,14 +3450,10 @@ class UpscaleModels {
     this.maxSide = 8192,
     this.maxPixels = 40000000,
     this.maxFactor = 16,
-    this.gpuBuilt = false,
   });
   final String dir;
   final String source;
   final List<UpscaleModel> models;
-
-  /// Whether this build can use a graphics card at all.
-  final bool gpuBuilt;
 
   /// How large an upscale here may be: its longest side, its pixels in all,
   /// and how many times larger than the original. The core says; these are
@@ -3525,7 +3468,6 @@ class UpscaleModels {
     maxSide: (j['max_side'] as num?)?.toInt() ?? 8192,
     maxPixels: (j['max_pixels'] as num?)?.toInt() ?? 40000000,
     maxFactor: (j['max_factor'] as num?)?.toDouble() ?? 16,
-    gpuBuilt: j['gpu_built'] == true,
     [
       for (final m in (j['models'] as List? ?? const []))
         if (m is Map)
@@ -3542,10 +3484,6 @@ class UpscaleModels {
                 if (f is Map)
                   UpscaleFile(f['file'] as String? ?? '', (f['bytes'] as num?)?.toInt() ?? 0, installed: f['installed'] == true),
             ],
-            gpu: m['gpu'] == true,
-            versionOf: m['version_of'] as String?,
-            version: m['version'] as String?,
-            credit: m['credit'] as String?,
           ),
     ],
   );

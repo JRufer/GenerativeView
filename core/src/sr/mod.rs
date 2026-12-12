@@ -27,17 +27,6 @@ pub struct ModelFile {
     pub bytes: u64,
 }
 
-/// What runs a model.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Runs {
-    /// The compact network here, on the processor: any device.
-    Processor,
-    /// DAT-2 on the graphics card (see `crate::gpu`).
-    GpuDat,
-    /// RRDBNet on the graphics card.
-    GpuRrdb,
-}
-
 /// An upscale model the app knows how to fetch and run.
 pub struct ModelInfo {
     pub id: &'static str,
@@ -47,12 +36,6 @@ pub struct ModelInfo {
     pub source: &'static str,
     /// The model itself first, then any file that goes with it.
     pub files: &'static [ModelFile],
-    pub runs: Runs,
-    /// The choice this is a version of (the id of the model shown in its
-    /// place in the list), and what the version is called.
-    pub version_of: Option<(&'static str, &'static str)>,
-    /// Who to credit, where the licence asks for it.
-    pub credit: Option<&'static str>,
 }
 
 const REAL_ESRGAN: &str = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/";
@@ -61,16 +44,13 @@ const REAL_ESRGAN: &str = "https://github.com/xinntao/Real-ESRGAN/releases/downl
 /// denoise strength blends the two (see [Upscaler::blend]).
 pub const WEAK_DENOISE: &str = "realesr-general-wdn-x4v3.pth";
 
-pub const MODELS: [ModelInfo; 4] = [
+pub const MODELS: [ModelInfo; 2] = [
     ModelInfo {
         id: "general",
         name: "General",
         detail: "Photos, renders and most generated pictures",
         source: REAL_ESRGAN,
         files: &[ModelFile { file: "realesr-general-x4v3.pth", bytes: 4_885_111 }, ModelFile { file: WEAK_DENOISE, bytes: 4_885_111 }],
-        runs: Runs::Processor,
-        version_of: None,
-        credit: None,
     },
     ModelInfo {
         id: "anime",
@@ -78,29 +58,6 @@ pub const MODELS: [ModelInfo; 4] = [
         detail: "Illustration, anime and flat colour; about twice as fast",
         source: REAL_ESRGAN,
         files: &[ModelFile { file: "realesr-animevideov3.pth", bytes: 2_504_012 }],
-        runs: Runs::Processor,
-        version_of: None,
-        credit: None,
-    },
-    ModelInfo {
-        id: "photo",
-        name: "Photo",
-        detail: "Photographic and realistic pictures; the most real detail",
-        source: "https://github.com/Phhofm/models/releases/download/4xBHI_dat2_real/",
-        files: &[ModelFile { file: "4xBHI_dat2_real.safetensors", bytes: 139_792_588 }],
-        runs: Runs::GpuDat,
-        version_of: Some(("photo", "Detailed")),
-        credit: Some("4xBHI_dat2_real by Philip Hofmann, CC BY 4.0"),
-    },
-    ModelInfo {
-        id: "photo-fast",
-        name: "Photo",
-        detail: "Photographic and realistic pictures; quicker, a little softer",
-        source: "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/",
-        files: &[ModelFile { file: "RealESRGAN_x4plus.pth", bytes: 67_040_989 }],
-        runs: Runs::GpuRrdb,
-        version_of: Some(("photo", "Faster")),
-        credit: None,
     },
 ];
 
@@ -617,8 +574,7 @@ mod tests {
         // The model list: each choice's first file is the model itself.
         assert_eq!(model_info("general").unwrap().files.len(), 2);
         assert_eq!(model_info("general").unwrap().files[1].file, WEAK_DENOISE);
-        assert_eq!(model_info("photo").unwrap().runs, Runs::GpuDat);
-        assert_eq!(model_info("photo-fast").unwrap().version_of, Some(("photo", "Faster")));
+        assert!(model_info("photo").is_none());
     }
 
     #[test]
