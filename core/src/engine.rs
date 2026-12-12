@@ -617,7 +617,16 @@ impl Engine {
                 let on_gpu = info.runs != crate::sr::Runs::Processor;
                 let stage = |text: &str| {
                     if on_gpu {
-                        let _ = std::fs::write(&run_note, format!("{} ({}): {text}", info.name, info.files[0].file));
+                        // With how much memory the app holds, where that can be read.
+                        let rss = std::fs::read_to_string("/proc/self/statm")
+                            .ok()
+                            .and_then(|t| t.split_whitespace().nth(1).and_then(|pages| pages.parse::<u64>().ok()))
+                            .map_or(String::new(), |pages| format!(", {} MB in use", pages * 4096 / 1_048_576));
+                        #[cfg(feature = "gpu")]
+                        let card = crate::gpu::adapter().map_or(String::new(), |a| format!(" on {a}"));
+                        #[cfg(not(feature = "gpu"))]
+                        let card = String::new();
+                        let _ = std::fs::write(&run_note, format!("{} ({}){card}: {text}{rss}", info.name, info.files[0].file));
                     }
                 };
                 let run = || -> Result<(std::path::PathBuf, crate::sr::enhance::Report), String> {

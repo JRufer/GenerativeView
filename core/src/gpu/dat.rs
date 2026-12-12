@@ -1,6 +1,7 @@
 // Taken from RePixel (https://github.com/JRufer/re-pixel, crates/upscale-burn/src/dat.rs, at
-// commit 8376ce4), MIT OR Apache-2.0, with only its `use` paths changed to
-// fit this crate. See THIRD_PARTY_NOTICES.md.
+// commit 8376ce4), MIT OR Apache-2.0, with its `use` paths changed to fit this
+// crate and one call added, marked "GenerativeView", that lets the card catch up
+// between groups. See THIRD_PARTY_NOTICES.md.
 //
 //! DAT on Burn: the Dual Aggregation Transformer for image super-resolution (Chen et al., "Dual Aggregation
 //! Transformer for Image Super-Resolution", ICCV 2023, arXiv 2308.03364) in the form Philip Hofmann's published DAT-2
@@ -556,6 +557,9 @@ impl Dat {
                 t = self.block(block, t, h, w, device);
             }
             t = input + tokens(group.conv.forward(picture(t, h, w)));
+            // GenerativeView: let the card catch up and hand memory back
+            // before the next group is queued (see `super::settle`).
+            super::settle(device);
         }
         let y = self.after_body.forward(picture(self.norm.forward(t), h, w)) + features;
         let mut y = leaky_relu(self.before_upsample.forward(y), SLOPE);

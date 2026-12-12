@@ -1,6 +1,7 @@
 // Taken from RePixel (https://github.com/JRufer/re-pixel, crates/upscale-burn/src/rrdb.rs, at
-// commit 8376ce4), MIT OR Apache-2.0, with only its `use` paths changed to
-// fit this crate. See THIRD_PARTY_NOTICES.md.
+// commit 8376ce4), MIT OR Apache-2.0, with its `use` paths changed to fit this
+// crate and one call added, marked "GenerativeView", that lets the card catch up
+// every few blocks. See THIRD_PARTY_NOTICES.md.
 //
 //! RRDBNet on Burn: the residual-in-residual dense block network of ESRGAN (Wang et al., "ESRGAN: Enhanced
 //! Super-Resolution Generative Adversarial Networks", arXiv 1809.00219), as Real-ESRGAN's `RealESRGAN_x4plus` weights
@@ -125,12 +126,17 @@ impl Rrdb {
         let [_, _, h, w] = x.dims();
         let features = self.first.forward(x);
         let mut y = features.clone();
-        for block in &self.blocks {
+        for (i, block) in self.blocks.iter().enumerate() {
             let input = y.clone();
             for dense in block {
                 y = Rrdb::dense(dense, y);
             }
             y = y.mul_scalar(RESIDUAL) + input;
+            // GenerativeView: let the card catch up and hand memory back
+            // every few blocks (see `super::settle`).
+            if i % 4 == 3 {
+                super::settle(&y.device());
+            }
         }
         let y = self.body.forward(y) + features;
         let double = |t: Tensor<4>, size: [usize; 2]| interpolate(t, InterpolateOptions::new(InterpolateMode::Nearest).with_output_size(size));

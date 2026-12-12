@@ -50,7 +50,7 @@ impl Kind {
     /// A phone or tablet's card shares its memory with everything else on
     /// the device, so tiles there are smaller.
     fn window(self) -> u32 {
-        let mobile = cfg!(target_os = "android");
+        let mobile = mobile();
         match self {
             Kind::Dat if mobile => 160,
             Kind::Dat => 256,
@@ -62,6 +62,56 @@ impl Kind {
 
 /// The overlap tiles fade across, in input pixels.
 const OVERLAP: u32 = 32;
+
+/// Whether to run as on a phone or tablet, whose card shares the device's
+/// memory with everything else on it: smaller tiles, and memory handed out
+/// a buffer at a time. So on Android, and anywhere `GV_GPU_MOBILE` is set
+/// (for trying those settings on a desk).
+fn mobile() -> bool {
+    cfg!(target_os = "android") || std::env::var_os("GV_GPU_MOBILE").is_some()
+}
+
+/// The card's name and driver, once it has been set up, for reports.
+static ADAPTER: OnceLock<String> = OnceLock::new();
+
+/// The card's name and driver, if it has been asked for yet.
+pub fn adapter() -> Option<&'static str> {
+    ADAPTER.get().map(String::as_str)
+}
+
+/// Set the card up, once, before anything else uses it. On a phone or
+/// tablet the runtime's defaults do not hold: it sizes its memory pools
+/// against the card's heap, which there is the whole device's memory, and
+/// queues long runs of work before any of it is sent. There, each buffer
+/// gets a page of its own and work is sent in short runs.
+fn set_up() {
+    static DONE: OnceLock<()> = OnceLock::new();
+    DONE.get_or_init(|| {
+        use burn::backend::wgpu::{graphics::AutoGraphicsApi, try_init_setup, MemoryConfiguration, RuntimeOptions, WgpuDevice};
+        let options = if mobile() {
+            RuntimeOptions { tasks_max: 8, memory_config: MemoryConfiguration::ExclusivePages }
+        } else {
+            match RuntimeOptions::try_default() {
+                Ok(options) => options,
+                Err(_) => return,
+            }
+        };
+        if let Ok(setup) = try_init_setup::<AutoGraphicsApi>(&WgpuDevice::default(), options) {
+            let info = setup.adapter.get_info();
+            let _ = ADAPTER.set(format!("{} ({:?}, {} {})", info.name, info.backend, info.driver, info.driver_info));
+        }
+    });
+}
+
+/// Wait for the card to finish what has been queued and let it hand back
+/// the memory that is no longer in use. A network queues its whole pass
+/// far faster than a card runs it; left to, the buffers of every layer
+/// can be alive at once. Called between a network's stages and between
+/// tiles, this keeps what is alive to a stage's worth.
+pub(crate) fn settle(device: &Device) {
+    let _ = device.sync();
+    device.memory_cleanup();
+}
 
 /// Runs `work`, turning a panic inside Burn or the GPU layer into `None`.
 /// Whoever gets `None` drops everything the closure touched.
@@ -110,6 +160,7 @@ pub fn available() -> bool {
                 lease
                     .executes(|| {
                         guarded(|| {
+                            set_up();
                             let device = Device::default();
                             let probe = Tensor::<1>::from_data(TensorData::new(vec![1.0f32, 2.0], [2]), &device);
                             probe.sum().into_data().try_to_vec::<f32>().ok().and_then(|v| v.first().copied()) == Some(3.0)
@@ -221,6 +272,7 @@ impl GpuModel {
             }
             let input = tiling::extract(picture.as_raw(), w, h, 3, tile.input).map_err(|e| e.to_string())?;
             let output = self.run(&input, tile.input.w as usize, tile.input.h as usize)?;
+            self.stream.executes(|| guarded(|| settle(&self.device)));
             blend.add(tile, s, OVERLAP, (w, h), &output).map_err(|e| e.to_string())?;
         }
         progress(total, total);

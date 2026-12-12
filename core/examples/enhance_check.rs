@@ -30,12 +30,12 @@ fn main() -> Result<(), String> {
         }
         #[cfg(feature = "gpu")]
         gvcore::sr::Runs::GpuDat => {
-            println!("graphics card answers: {}", gvcore::gpu::available());
+            println!("graphics card answers: {} ({})", gvcore::gpu::available(), gvcore::gpu::adapter().unwrap_or("not set up"));
             Box::new(gvcore::gpu::GpuModel::load(&path, gvcore::gpu::Kind::Dat)?)
         }
         #[cfg(feature = "gpu")]
         gvcore::sr::Runs::GpuRrdb => {
-            println!("graphics card answers: {}", gvcore::gpu::available());
+            println!("graphics card answers: {} ({})", gvcore::gpu::available(), gvcore::gpu::adapter().unwrap_or("not set up"));
             Box::new(gvcore::gpu::GpuModel::load(&path, gvcore::gpu::Kind::Rrdb)?)
         }
         #[cfg(not(feature = "gpu"))]
