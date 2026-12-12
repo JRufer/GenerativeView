@@ -3,6 +3,8 @@ package com.jrufer.generativeview
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.NotificationManager
 import android.app.WallpaperManager
 import android.content.ClipData
@@ -129,6 +131,7 @@ class MainActivity : FlutterActivity() {
                     "readCopiedFile" -> readCopiedFile(result)
                     "openUrl" -> result.success(openUrl(call.argument<String>("url")))
                     "supportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
+                    "lastExits" -> result.success(lastExits())
                     "installApk" -> installApk(call.argument<String>("path"), call.argument<String>("sha256") ?: "", result)
                     "trashFile" -> trashFile(call.argument<String>("path"), result)
                     "pasteSource" -> pasteSource(result)
@@ -192,6 +195,63 @@ class MainActivity : FlutterActivity() {
             "coverWidth" to saved.getInt("coverPanelWidth", 1248),
             "coverHeight" to saved.getInt("coverPanelHeight", 1972),
         )
+    }
+
+    /**
+     * What this device is and how the app's last few runs ended, as Android
+     * recorded it: the reason (a crash in native code, killed for memory,
+     * and so on) and, for a native crash, the readable text of its crash
+     * report (the abort message and which library it died in). For telling
+     * why a model on the graphics card took the app down.
+     */
+    private fun lastExits(): Map<String, Any?> {
+        val out = HashMap<String, Any?>()
+        out["device"] = "${Build.MANUFACTURER} ${Build.MODEL}"
+        out["android"] = Build.VERSION.RELEASE
+        if (Build.VERSION.SDK_INT >= 31) out["soc"] = "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}"
+        val exits = ArrayList<Map<String, Any?>>()
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                for (e in manager.getHistoricalProcessExitReasons(null, 0, 4)) {
+                    val m = HashMap<String, Any?>()
+                    m["reason"] = e.reason
+                    m["status"] = e.status
+                    m["description"] = e.description
+                    m["time"] = e.timestamp
+                    m["rss"] = e.rss
+                    if (e.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
+                        m["trace"] = try {
+                            e.traceInputStream?.use { readableText(it.readBytes()) }
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    exits.add(m)
+                }
+            } catch (_: Exception) {
+            }
+        }
+        out["exits"] = exits
+        return out
+    }
+
+    /** The runs of readable text in [bytes] (a crash report is a binary record), the first few thousand characters. */
+    private fun readableText(bytes: ByteArray): String {
+        val out = StringBuilder()
+        val run = StringBuilder()
+        for (b in bytes) {
+            val c = b.toInt()
+            if (c in 32..126) {
+                run.append(c.toChar())
+            } else {
+                if (run.length >= 6) out.append(run).append('\n')
+                run.setLength(0)
+                if (out.length > 6000) break
+            }
+        }
+        if (run.length >= 6 && out.length <= 6000) out.append(run)
+        return out.toString()
     }
 
     private fun setWallpaper(call: MethodCall, result: MethodChannel.Result) {

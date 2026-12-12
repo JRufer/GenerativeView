@@ -593,6 +593,7 @@ impl Engine {
         let options = Options { detail, sharpen: args.get("sharpen").and_then(Value::as_f64).unwrap_or(0.0).clamp(0.0, 1.0) as f32 };
         let denoise = args.get("denoise").and_then(Value::as_f64).unwrap_or(1.0).clamp(0.0, 1.0) as f32;
         let dir = crate::sr::model_dir(&self.data_dir);
+        let run_note = self.data_dir.join(GPU_RUN_NOTE);
         let job = NEXT_JOB.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.upscales.lock().push(job);
         let (sink, jobs) = (self.sink.clone(), self.upscales.clone());
@@ -607,11 +608,30 @@ impl Engine {
                     }
                     sink(event.to_string());
                 };
+                // A model on the graphics card can take the whole app down
+                // (a driver that falls over cannot be caught). A note of
+                // how far it got is kept while it runs and removed when it
+                // comes back, whatever the answer: one found later says
+                // where the app died, and the card is left alone until the
+                // user asks for it again (see `gpu_probe`).
+                let on_gpu = info.runs != crate::sr::Runs::Processor;
+                let stage = |text: &str| {
+                    if on_gpu {
+                        let _ = std::fs::write(&run_note, format!("{} ({}): {text}", info.name, info.files[0].file));
+                    }
+                };
                 let run = || -> Result<(std::path::PathBuf, crate::sr::enhance::Report), String> {
+                    stage("loading the model onto the graphics card");
                     let model = load_enlarger(&dir, info, denoise)?;
                     let picture = crate::jxl::open(Path::new(&path))?;
+                    stage(&format!("measuring the detail of a {} × {} picture", picture.width(), picture.height()));
                     let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
+                    let mut told = usize::MAX;
                     let (big, report) = crate::sr::enhance::enhance(model.as_ref(), &picture, factor, options, &mut |done, total| {
+                        if done != told {
+                            told = done;
+                            stage(&format!("running tile {} of {total} of a {} × {} picture", (done + 1).min(total), picture.width(), picture.height()));
+                        }
                         if last.elapsed().as_millis() >= 200 || done == total {
                             last = std::time::Instant::now();
                             emit("running", json!({ "done": done, "total": total }));
@@ -620,7 +640,11 @@ impl Engine {
                     })?;
                     Ok((crate::upscale::save_as(&path, &big, metadata, jxl)?, report))
                 };
-                match run() {
+                let outcome = run();
+                if on_gpu {
+                    let _ = std::fs::remove_file(&run_note);
+                }
+                match outcome {
                     Ok((dest, report)) => emit("done", json!({ "path": dest.to_string_lossy(), "detail": report.detail, "passes": report.passes })),
                     Err(e) if !jobs.lock().contains(&job) => emit("cancelled", json!({ "error": e })),
                     Err(e) => emit("error", json!({ "error": e })),
@@ -642,9 +666,17 @@ impl Engine {
         #[cfg(feature = "gpu")]
         {
             let note = self.data_dir.join("gpu-probe.pending");
+            let run_note = self.data_dir.join(GPU_RUN_NOTE);
             let retry = args.get("retry").and_then(Value::as_bool).unwrap_or(false);
+            if retry {
+                let _ = std::fs::remove_file(&run_note);
+            }
+            // A run on the card that never came back says how far it got.
+            if let Ok(stage) = std::fs::read_to_string(&run_note) {
+                return Ok(json!({ "built": true, "available": false, "crashed": true, "stage": stage }).to_string());
+            }
             if note.exists() && !retry {
-                return Ok(json!({ "built": true, "available": false, "crashed": true }).to_string());
+                return Ok(json!({ "built": true, "available": false, "crashed": true, "stage": "asking whether a graphics card answers" }).to_string());
             }
             let _ = std::fs::write(&note, b"asking the graphics card");
             let available = crate::gpu::available();
@@ -1246,6 +1278,10 @@ fn split_path(path: &str) -> Result<(String, String), String> {
     let dir = path.parent().and_then(|d| d.to_str()).ok_or("not a file path")?;
     Ok((normalize(dir), name.to_string()))
 }
+
+/// The note kept in the data folder while a model runs on the graphics
+/// card: how far it has got.
+const GPU_RUN_NOTE: &str = "gpu-run.pending";
 
 /// The model `info` ready to run: a compact one on the processor (the
 /// General model blended with its weak-denoise sibling when `denoise` is

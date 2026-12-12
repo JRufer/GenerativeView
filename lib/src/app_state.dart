@@ -2969,7 +2969,12 @@ class AppState extends ChangeNotifier {
     return _gpuProbe ??= () async {
       try {
         final j = await core.call('gpu_probe', {'retry': retry}) as Map;
-        return GpuStatus(built: j['built'] == true, available: j['available'] == true, crashed: j['crashed'] == true);
+        return GpuStatus(
+          built: j['built'] == true,
+          available: j['available'] == true,
+          crashed: j['crashed'] == true,
+          stage: j['stage'] as String? ?? '',
+        );
       } catch (_) {
         return const GpuStatus();
       }
@@ -3425,10 +3430,13 @@ class UpscaleJob {
 /// engine for it at all, whether a card answered, and whether asking last
 /// time never came back (taken as no card until asked again).
 class GpuStatus {
-  const GpuStatus({this.built = false, this.available = false, this.crashed = false});
+  const GpuStatus({this.built = false, this.available = false, this.crashed = false, this.stage = ''});
   final bool built;
   final bool available;
   final bool crashed;
+
+  /// What the card was doing when the app last stopped under it.
+  final String stage;
 }
 
 /// One file of an upscale model.

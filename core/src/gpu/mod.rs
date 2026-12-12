@@ -46,9 +46,15 @@ impl Kind {
     /// The largest tile the network takes on a side, in input pixels.
     /// DAT's attention holds 256 × 256 weights per head and window; x4plus
     /// holds 64 features for each of sixteen output pixels per input pixel.
+    ///
+    /// A phone or tablet's card shares its memory with everything else on
+    /// the device, so tiles there are smaller.
     fn window(self) -> u32 {
+        let mobile = cfg!(target_os = "android");
         match self {
+            Kind::Dat if mobile => 160,
             Kind::Dat => 256,
+            Kind::Rrdb if mobile => 256,
             Kind::Rrdb => 384,
         }
     }

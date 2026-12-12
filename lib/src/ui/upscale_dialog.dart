@@ -3,8 +3,10 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_state.dart';
+import '../platform.dart' show androidLastExits;
 import '../core/backends.dart';
 import '../core/models.dart';
 import '../core/piece_prompts.dart';
@@ -126,7 +128,7 @@ class _UpscalePanelState extends State<UpscalePanel> {
     final gpu = _gpu;
     if (!widget.models.gpuBuilt) return 'Not available: this build has no graphics-card engine.';
     if (gpu == null) return 'Checking for a graphics card…';
-    if (gpu.crashed) return 'Not available: checking the graphics card did not finish last time.';
+    if (gpu.crashed) return 'Turned off: the app stopped last time while the graphics card was in use.';
     if (!gpu.available) return 'Not available: no graphics card answered on this device.';
     return null;
   }
@@ -508,10 +510,38 @@ class _UpscalePanelState extends State<UpscalePanel> {
                       alignment: Alignment.centerLeft,
                       child: Padding(
                         padding: const EdgeInsets.only(left: 32),
-                        child: TextButton(
-                          key: const ValueKey<String>('upscale-gpu-retry'),
-                          onPressed: _busy ? null : () => _askGpu(retry: true),
-                          child: const Text('Check again'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_gpu!.stage.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8, right: 8),
+                                child: Text(
+                                  'It was ${_gpu!.stage}.',
+                                  key: const ValueKey<String>('upscale-gpu-stage'),
+                                  style: const TextStyle(fontSize: 12, color: Palette.faint, height: 1.35),
+                                ),
+                              ),
+                            Wrap(
+                              children: [
+                                TextButton(
+                                  key: const ValueKey<String>('upscale-gpu-retry'),
+                                  onPressed: _busy ? null : () => _askGpu(retry: true),
+                                  child: const Text('Try again'),
+                                ),
+                                TextButton(
+                                  key: const ValueKey<String>('upscale-gpu-details'),
+                                  onPressed: () async {
+                                    final exits = await androidLastExits();
+                                    final text = ['GenerativeView graphics card report', 'Stopped while: ${_gpu?.stage ?? ''}', exits].where((l) => l.isNotEmpty).join('\n');
+                                    await Clipboard.setData(ClipboardData(text: text));
+                                    widget.state.notice('Copied the details');
+                                  },
+                                  child: const Text('Copy details'),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     ),
