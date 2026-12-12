@@ -2059,6 +2059,106 @@ void main() {
     await close(tester, state);
   });
 
+  testWidgets('back from the focus view, the grid is where it was left', (
+    tester,
+  ) async {
+    // Wide enough for the folder panel to sit beside the grid, and short
+    // enough that nine tiles run past the bottom.
+    final state = await launch(
+      tester,
+      size: const Size(1440, 500),
+      motion: true,
+    );
+    await pumpUntil(tester, () => state.items.length == 9, what: 'the listing');
+    clearPins(state);
+    final tileSize = state.tileSize;
+    if (!state.leftOpen) state.toggleLeft();
+    if (state.rightOpen) state.toggleRight();
+    // Three columns beside the folder panel, four without it.
+    state.setTileSize(300);
+    await settle(tester);
+    expect(state.gridColumns, 3);
+
+    ScrollPosition gridScroll() => tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(MediaGrid),
+            matching: find.byType(Scrollable, skipOffstage: false),
+            skipOffstage: false,
+          ),
+        )
+        .position;
+
+    /// How much of the selected tile's row is on screen, 0 to 1.
+    double selectedShowing() {
+      final rowExtent =
+          (tester.getSize(find.byType(MediaGrid)).width - gridGap * (state.gridColumns + 1)) /
+              state.gridColumns +
+          gridGap;
+      final top = (state.selectedIndex ~/ state.gridColumns) * rowExtent;
+      final offset = gridScroll().pixels;
+      final view = gridScroll().viewportDimension;
+      final shown = math.min(top + rowExtent, offset + view) - math.max(top, offset);
+      return (shown / math.min(rowExtent, view)).clamp(0.0, 1.0).toDouble();
+    }
+
+    // ---- the same picture: exactly where it was -----------------------------
+    state.select(4); // in the middle row
+    await tester.pump();
+    // Part of the way down, with the whole of that row on screen.
+    final rowExtent = (tester.getSize(find.byType(MediaGrid)).width - gridGap * 4) / 3 + gridGap;
+    final lowest = 2 * rowExtent + gridGap - gridScroll().viewportDimension;
+    expect(lowest, lessThan(rowExtent));
+    gridScroll().jumpTo((lowest + rowExtent) / 2);
+    await tester.pump();
+    final left = gridScroll().pixels;
+    expect(left, greaterThan(0));
+    expect(selectedShowing(), greaterThan(0.99));
+
+    state.openFocus(4);
+    await settle(tester);
+    expect(state.gridColumns, 4); // reflowed under the focus view
+    state.closeFocus();
+    // The folder panel slides back in; the tile stays on screen throughout.
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(selectedShowing(), greaterThan(0.99), reason: 'frame $i');
+    }
+    await settle(tester);
+    expect(state.gridColumns, 3);
+    expect(gridScroll().pixels, closeTo(left, 0.01));
+
+    // ---- another picture: that one is on screen -----------------------------
+    state.openFocus(4);
+    await settle(tester);
+    state.move(-4);
+    await settle(tester);
+    expect(state.selectedIndex, 0);
+    state.closeFocus();
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(selectedShowing(), greaterThan(0.99), reason: 'frame $i');
+    }
+    await settle(tester);
+    expect(gridScroll().pixels, 0);
+
+    // ...and back down the list from there.
+    state.openFocus(0);
+    await settle(tester);
+    state.move(8);
+    await settle(tester);
+    state.closeFocus();
+    await settle(tester);
+    expect(state.selectedIndex, 8);
+    expect(selectedShowing(), greaterThan(0.99));
+
+    state.setTileSize(tileSize);
+    await settle(tester);
+    await close(tester, state);
+  });
+
   testWidgets('panels, the search box and its switch move into place', (
     tester,
   ) async {
