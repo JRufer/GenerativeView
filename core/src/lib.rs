@@ -21,4 +21,6 @@ pub mod taste;
 pub mod thumbs;
 pub mod tiles;
 pub mod upscale;
+#[cfg(feature = "gpu")]
+pub mod gpu;
 pub mod works;

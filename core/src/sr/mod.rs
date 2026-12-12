@@ -14,37 +14,93 @@
 //! afterwards so that tiles meet without seams; each convolution is one
 //! matrix multiplication over the tile.
 
+pub mod enhance;
 pub mod pth;
 
 use gemm::Parallelism;
 use image::{DynamicImage, RgbImage, RgbaImage};
 use std::path::{Path, PathBuf};
 
+/// One file of a model, as its publisher serves it.
+pub struct ModelFile {
+    pub file: &'static str,
+    pub bytes: u64,
+}
+
+/// What runs a model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Runs {
+    /// The compact network here, on the processor: any device.
+    Processor,
+    /// DAT-2 on the graphics card (see `crate::gpu`).
+    GpuDat,
+    /// RRDBNet on the graphics card.
+    GpuRrdb,
+}
+
 /// An upscale model the app knows how to fetch and run.
 pub struct ModelInfo {
     pub id: &'static str,
     pub name: &'static str,
     pub detail: &'static str,
-    pub file: &'static str,
-    pub bytes: u64,
+    /// Where its files are fetched from: this, then the file's name.
+    pub source: &'static str,
+    /// The model itself first, then any file that goes with it.
+    pub files: &'static [ModelFile],
+    pub runs: Runs,
+    /// The choice this is a version of (the id of the model shown in its
+    /// place in the list), and what the version is called.
+    pub version_of: Option<(&'static str, &'static str)>,
+    /// Who to credit, where the licence asks for it.
+    pub credit: Option<&'static str>,
 }
 
-pub const SOURCE: &str = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/";
+const REAL_ESRGAN: &str = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/";
 
-pub const MODELS: [ModelInfo; 2] = [
+/// The General model's sibling trained to keep more of the noise; the
+/// denoise strength blends the two (see [Upscaler::blend]).
+pub const WEAK_DENOISE: &str = "realesr-general-wdn-x4v3.pth";
+
+pub const MODELS: [ModelInfo; 4] = [
     ModelInfo {
         id: "general",
-        name: "Real-ESRGAN general",
+        name: "General",
         detail: "Photos, renders and most generated pictures",
-        file: "realesr-general-x4v3.pth",
-        bytes: 4_885_111,
+        source: REAL_ESRGAN,
+        files: &[ModelFile { file: "realesr-general-x4v3.pth", bytes: 4_885_111 }, ModelFile { file: WEAK_DENOISE, bytes: 4_885_111 }],
+        runs: Runs::Processor,
+        version_of: None,
+        credit: None,
     },
     ModelInfo {
         id: "anime",
-        name: "Real-ESRGAN anime",
+        name: "Art",
         detail: "Illustration, anime and flat colour; about twice as fast",
-        file: "realesr-animevideov3.pth",
-        bytes: 2_504_012,
+        source: REAL_ESRGAN,
+        files: &[ModelFile { file: "realesr-animevideov3.pth", bytes: 2_504_012 }],
+        runs: Runs::Processor,
+        version_of: None,
+        credit: None,
+    },
+    ModelInfo {
+        id: "photo",
+        name: "Photo",
+        detail: "Photographic and realistic pictures; the most real detail",
+        source: "https://github.com/Phhofm/models/releases/download/4xBHI_dat2_real/",
+        files: &[ModelFile { file: "4xBHI_dat2_real.safetensors", bytes: 139_792_588 }],
+        runs: Runs::GpuDat,
+        version_of: Some(("photo", "Detailed")),
+        credit: Some("4xBHI_dat2_real by Philip Hofmann, CC BY 4.0"),
+    },
+    ModelInfo {
+        id: "photo-fast",
+        name: "Photo",
+        detail: "Photographic and realistic pictures; quicker, a little softer",
+        source: "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/",
+        files: &[ModelFile { file: "RealESRGAN_x4plus.pth", bytes: 67_040_989 }],
+        runs: Runs::GpuRrdb,
+        version_of: Some(("photo", "Faster")),
+        credit: None,
     },
 ];
 
@@ -132,6 +188,33 @@ impl Upscaler {
             }
         }
         Ok(Upscaler { convs, scale })
+    }
+
+    /// This model (the strong denoiser) blended with `weak`, the same
+    /// network trained to keep more noise: every weight is `t` of this one
+    /// and the rest of the other (deep network interpolation, Wang et al.
+    /// 2019). At 1 it is this model as published; lower keeps more of the
+    /// picture's grain and texture. Nothing is done to the pixels after.
+    pub fn blend(&self, weak: &Upscaler, t: f32) -> Result<Upscaler, String> {
+        let t = t.clamp(0.0, 1.0);
+        if self.convs.len() != weak.convs.len() || self.scale != weak.scale {
+            return Err("the weak-denoise weights are not this model's network".into());
+        }
+        let mix = |a: &[f32], b: &[f32]| -> Vec<f32> { a.iter().zip(b).map(|(a, b)| t * a + (1.0 - t) * b).collect() };
+        let mut convs = Vec::with_capacity(self.convs.len());
+        for (a, b) in self.convs.iter().zip(&weak.convs) {
+            if a.inputs != b.inputs || a.outputs != b.outputs || a.prelu.is_some() != b.prelu.is_some() {
+                return Err("the weak-denoise weights are not this model's network".into());
+            }
+            convs.push(Conv {
+                inputs: a.inputs,
+                outputs: a.outputs,
+                weight: mix(&a.weight, &b.weight),
+                bias: mix(&a.bias, &b.bias),
+                prelu: a.prelu.as_ref().zip(b.prelu.as_ref()).map(|(a, b)| mix(a, b)),
+            });
+        }
+        Ok(Upscaler { convs, scale: self.scale })
     }
 
     /// Run the network over one tile: `input` is 3 × h × w, planar, values
@@ -508,6 +591,34 @@ mod tests {
         assert!(upscaled_size(64, 64, 17.0).is_err());
         assert!(upscaled_size(64, 64, 1.0).is_err());
         assert_eq!(upscaled_size(832, 1216, 1.5), Ok((1248, 1824)));
+    }
+
+    #[test]
+    fn denoise_blends_two_sets_of_weights() {
+        let strong = identity_model(4);
+        // The same network with every weight doubled.
+        let mut weak = identity_model(4);
+        for c in &mut weak.convs {
+            c.weight.iter_mut().for_each(|v| *v *= 2.0);
+            c.prelu.iter_mut().flatten().for_each(|v| *v *= 2.0);
+        }
+        let half = strong.blend(&weak, 0.5).unwrap();
+        for (h, s) in half.convs.iter().zip(&strong.convs) {
+            for (a, b) in h.weight.iter().zip(&s.weight) {
+                assert_eq!(*a, b * 1.5);
+            }
+        }
+        assert_eq!(half.convs[0].prelu.as_ref().unwrap()[0], 0.375);
+        // At 1 it is the strong model as published; at 0 the weak one.
+        assert_eq!(strong.blend(&weak, 1.0).unwrap().convs[0].weight, strong.convs[0].weight);
+        assert_eq!(strong.blend(&weak, 0.0).unwrap().convs[0].weight, weak.convs[0].weight);
+        // Not the same network: refused.
+        assert!(strong.blend(&identity_model(2), 0.5).is_err());
+        // The model list: each choice's first file is the model itself.
+        assert_eq!(model_info("general").unwrap().files.len(), 2);
+        assert_eq!(model_info("general").unwrap().files[1].file, WEAK_DENOISE);
+        assert_eq!(model_info("photo").unwrap().runs, Runs::GpuDat);
+        assert_eq!(model_info("photo-fast").unwrap().version_of, Some(("photo", "Faster")));
     }
 
     #[test]

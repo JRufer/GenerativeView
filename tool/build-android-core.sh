@@ -13,12 +13,25 @@ set -euo pipefail
 cd "$(dirname "$0")/../core"
 
 if [ "$#" -gt 0 ]; then abis=("$@"); else abis=(arm64-v8a armeabi-v7a x86_64); fi
-targets=()
-for abi in "${abis[@]}"; do targets+=(-t "$abi"); done
+# The 64-bit builds carry the graphics-card engine (Burn on wgpu, over
+# Vulkan) for the larger upscale models. The 32-bit ARM build leaves it out:
+# the devices that still need that build have no card that could run them.
+with_gpu=()
+without_gpu=()
+for abi in "${abis[@]}"; do
+  if [ "$abi" = armeabi-v7a ]; then without_gpu+=(-t "$abi"); else with_gpu+=(-t "$abi"); fi
+done
 
-cargo ndk "${targets[@]}" --platform 24 \
-  -o ../android/app/src/main/jniLibs \
-  build --release --lib
+if [ "${#with_gpu[@]}" -gt 0 ]; then
+  cargo ndk "${with_gpu[@]}" --platform 24 \
+    -o ../android/app/src/main/jniLibs \
+    build --release --lib
+fi
+if [ "${#without_gpu[@]}" -gt 0 ]; then
+  cargo ndk "${without_gpu[@]}" --platform 24 \
+    -o ../android/app/src/main/jniLibs \
+    build --release --lib --no-default-features
+fi
 
 # A C++ symbol left undefined here does not fail the build: the app fails to
 # start on the device instead. Nothing else on Android provides them.

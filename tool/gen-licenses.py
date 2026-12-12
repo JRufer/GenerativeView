@@ -35,12 +35,29 @@ OUT = os.path.join(ROOT, "assets", "licenses", "rust.txt.gz")
 OTHER = os.path.join(ROOT, "assets", "licenses", "other.txt.gz")
 TEXTS = os.path.join(ROOT, "tool", "license-texts")
 
+# The platforms the app is built for.
+PLATFORMS = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android",
+    "x86_64-pc-windows-msvc",
+    "aarch64-apple-darwin", "x86_64-apple-darwin",
+]
+
 # Which licence to take, in order of preference, where a crate offers several.
 PREFERENCE = ["MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause", "ISC", "Zlib",
               "BSL-1.0", "Unicode-3.0", "IJG", "0BSD", "Unlicense", "CC0-1.0"]
 
 # Licences whose terms the app could not be released under alongside MIT.
 REFUSED = re.compile(r"\b(A?GPL|LGPL|MPL|EUPL|SSPL|CDDL)", re.I)
+
+# Crates under the Mozilla Public License 2.0 that are taken all the same:
+# each is used exactly as published on crates.io, its licence text is shown
+# with the others, and its source is named in THIRD_PARTY_NOTICES.md. The
+# MPL covers only those crates' own files, which are not changed here, so
+# the app itself stays MIT (as with the `dbus` Dart package). Both come with
+# Burn's graphics-card stack, which cannot be built without them. Anything
+# else under a refused licence still stops the build.
+MPL_UNMODIFIED = {"buildid", "colored"}
 
 # What a licence file of each kind is called, for picking the crate's own copy.
 FILE_HINTS = {
@@ -57,22 +74,29 @@ GENERIC = ["LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "COPYING", "COPYRI
 
 
 def runtime_crates():
-    """The crates linked into the shipped library (not tests or build tools)."""
-    meta = json.loads(subprocess.check_output(
-        ["cargo", "metadata", "--format-version", "1", "--locked"], cwd=CORE))
-    by_id = {p["id"]: p for p in meta["packages"]}
-    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    root = meta["resolve"]["root"]
-    seen, queue = set(), [root]
-    while queue:
-        node = nodes[queue.pop()]
-        for dep in node["deps"]:
-            kinds = {k["kind"] for k in dep["dep_kinds"]}
-            # Normal dependencies only: dev-dependencies are test-only and
-            # build-dependencies run at compile time and are not shipped.
-            if None in kinds and dep["pkg"] not in seen:
-                seen.add(dep["pkg"])
-                queue.append(dep["pkg"])
+    """The crates linked into the shipped library (not tests or build tools).
+
+    Gathered for each platform the app is built for and put together: a
+    crate another crate names only for a platform the app never ships on
+    (the web, say) is not part of the app, and is left out.
+    """
+    by_id, seen = {}, set()
+    for platform in PLATFORMS:
+        meta = json.loads(subprocess.check_output(
+            ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", platform], cwd=CORE))
+        by_id.update({p["id"]: p for p in meta["packages"]})
+        nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
+        queue, reached = [meta["resolve"]["root"]], set()
+        while queue:
+            node = nodes[queue.pop()]
+            for dep in node["deps"]:
+                kinds = {k["kind"] for k in dep["dep_kinds"]}
+                # Normal dependencies only: dev-dependencies are test-only and
+                # build-dependencies run at compile time and are not shipped.
+                if None in kinds and dep["pkg"] not in reached:
+                    reached.add(dep["pkg"])
+                    queue.append(dep["pkg"])
+        seen |= reached
     return sorted((by_id[i] for i in seen), key=lambda p: (p["name"], p["version"]))
 
 
@@ -140,7 +164,7 @@ def build():
         else:
             chosen = choose(expr)
             for licence in chosen:
-                if REFUSED.search(licence):
+                if REFUSED.search(licence) and not (licence == "MPL-2.0" and crate["name"] in MPL_UNMODIFIED):
                     sys.exit(f"{crate['name']} {crate['version']} is only available under {expr}, which is not compatible with releasing the app under MIT")
             texts = []
             for licence in chosen:
