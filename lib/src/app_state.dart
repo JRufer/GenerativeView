@@ -2961,13 +2961,42 @@ class AppState extends ChangeNotifier {
   Future<UpscaleModels> upscaleModels() async =>
       UpscaleModels.fromJson(await core.call('upscale_models') as Map<String, dynamic>);
 
-  /// Fetch an upscale model (a few MB from the Real-ESRGAN releases).
+  /// How many times larger [item] is than the detail it holds (1 = as
+  /// sharp as its pixels): what the upscaler's detail check will find.
+  Future<int> detailScale(MediaItem item) async {
+    final j = await core.call('detail_scale', {'path': item.path}) as Map;
+    return (j['detail'] as num?)?.toInt() ?? 1;
+  }
+
+  /// The steps around the model for every upscale made here, as last set
+  /// in the upscale panel: how much of its size a picture's detail is
+  /// taken to be (auto, full, or shrunk 2 to 4 times first), how strongly
+  /// the General model denoises, and how much to sharpen after.
+  String get upscaleDetail => prefText('pref_upscale_detail', 'auto');
+  double get upscaleDenoise => prefNumber('pref_upscale_denoise', 100).clamp(0, 100).toDouble();
+  double get upscaleSharpen => prefNumber('pref_upscale_sharpen', 0).clamp(0, 100).toDouble();
+
+  /// The files of [model] still to fetch before it can run: the model
+  /// itself, and what goes with it when [extras] are needed (the General
+  /// model's weak-denoise weights, for a denoise under 100%).
+  List<UpscaleFile> upscaleFilesNeeded(UpscaleModel model, {bool? extras}) {
+    final all = extras ?? (upscaleDenoise < 99.5);
+    return [
+      for (final (i, f) in model.files.indexed)
+        if (!f.installed && (i == 0 || all)) f,
+    ];
+  }
+
+  /// Fetch what [model] still needs (see [upscaleFilesNeeded]) from where
+  /// its publisher serves it.
   Future<bool> downloadUpscaleModel(UpscaleModels models, UpscaleModel model) async {
     if (_upscaleDownload != null) return false;
+    final needed = upscaleFilesNeeded(model);
+    if (needed.isEmpty) return true;
     final job = ModelDownload(
-      source: models.source,
+      source: model.source.isEmpty ? models.source : model.source,
       directory: models.dir,
-      files: [ModelFile(model.file, model.bytes)],
+      files: [for (final f in needed) ModelFile(f.file, f.bytes)],
       onProgress: (received, total) {
         if (!_disposed) upscaleDownload.value = DownloadProgress(received, total);
       },
@@ -3066,6 +3095,10 @@ class AppState extends ChangeNotifier {
         'model': model,
         'factor': factor,
         'metadata': keepMetadata ? 'copy' : 'strip',
+        'detail': upscaleDetail,
+        'denoise': upscaleDenoise / 100,
+        // What a server redraws next is not sharpened first.
+        if (then == null) 'sharpen': upscaleSharpen / 100,
         // A hires fix's first step is thrown away: no time spent on it.
         if (then == null && upscaleFormat == 'jxl') 'jxl': jxlQuality,
       });
@@ -3110,7 +3143,12 @@ class AppState extends ChangeNotifier {
           // What comes back is the upscale that goes in the collection.
           unawaited(_runUpscaleThen(then.$1, path, then.$2, then.$3, discard: true));
         } else if (path.isNotEmpty) {
-          if (prefFlag('pref_saved_note', true)) _notices.add('Saved ${path.split(RegExp(r'[/\\]')).last}');
+          if (prefFlag('pref_saved_note', true)) {
+            // What the detail check did, when it did anything.
+            final shrunk = (e['detail'] as num?)?.toInt() ?? 1;
+            final note = shrunk > 1 ? ' (its detail was $shrunk× coarser than its size, so it was shrunk first)' : '';
+            _notices.add('Saved ${path.split(RegExp(r'[/\\]')).last}$note');
+          }
           _rescanSoon();
           unawaited(_addToUpscales(path));
         }
@@ -3366,6 +3404,14 @@ class UpscaleJob {
       UpscaleJob(id, name, factor: factor, done: done ?? this.done, total: total ?? this.total, then: then);
 }
 
+/// One file of an upscale model.
+class UpscaleFile {
+  const UpscaleFile(this.file, this.bytes, {this.installed = false});
+  final String file;
+  final int bytes;
+  final bool installed;
+}
+
 class UpscaleModel {
   const UpscaleModel({
     required this.id,
@@ -3374,13 +3420,26 @@ class UpscaleModel {
     required this.file,
     required this.bytes,
     required this.installed,
+    this.source = '',
+    this.files = const [],
   });
   final String id;
   final String name;
   final String detail;
+
+  /// The model itself: its file, size, and whether it is here.
   final String file;
   final int bytes;
   final bool installed;
+
+  /// Where its files are fetched from.
+  final String source;
+
+  /// The model's file first, then any that go with it.
+  final List<UpscaleFile> files;
+
+  /// Every file of it, together.
+  int get totalBytes => files.isEmpty ? bytes : files.fold(0, (sum, f) => sum + f.bytes);
 }
 
 class UpscaleModels {
@@ -3419,6 +3478,12 @@ class UpscaleModels {
             file: m['file'] as String? ?? '',
             bytes: (m['bytes'] as num?)?.toInt() ?? 0,
             installed: m['installed'] == true,
+            source: m['source'] as String? ?? '',
+            files: [
+              for (final f in (m['files'] as List? ?? const []))
+                if (f is Map)
+                  UpscaleFile(f['file'] as String? ?? '', (f['bytes'] as num?)?.toInt() ?? 0, installed: f['installed'] == true),
+            ],
           ),
     ],
   );

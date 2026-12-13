@@ -653,9 +653,16 @@ fn upscale_runs_and_reports() {
     let lib = tempfile::tempdir().unwrap();
     let root = lib.path().canonicalize().unwrap();
     let models = h.call("upscale_models", json!({}));
-    assert_eq!(models["models"].as_array().unwrap().len(), 2);
-    assert_eq!(models["models"][0]["installed"], false);
+    // The two models, each saying where its files come from; the General
+    // model comes with its weak-denoise sibling.
+    let list = models["models"].as_array().unwrap();
+    assert_eq!(list.iter().map(|m| m["id"].as_str().unwrap()).collect::<Vec<_>>(), ["general", "anime"]);
+    assert_eq!(list[0]["installed"], false);
     assert!(models["source"].as_str().unwrap().starts_with("https://github.com/xinntao/Real-ESRGAN/"));
+    assert!(list[1]["source"].as_str().unwrap().starts_with("https://github.com/xinntao/Real-ESRGAN/"));
+    assert_eq!(list[0]["files"].as_array().unwrap().len(), 2);
+    assert_eq!(list[0]["files"][1]["file"], "realesr-general-wdn-x4v3.pth");
+    assert_eq!(models["max_shrink"], 4);
     write_png(&root.join("a.png"), 3, &[("parameters", "a fox\nSteps: 20, Seed: 7")]);
     // Without the model: an error event, not a crash.
     let job = h.call("upscale", json!({ "path": root.join("a.png").to_str().unwrap(), "model": "general", "factor": 2, "metadata": "copy" }))["job"].clone();
@@ -675,6 +682,14 @@ fn upscale_runs_and_reports() {
     let e = h.wait("upscale end", |e| e["t"] == "upscale" && e["state"] != "running" && e["job"] == job);
     // Taken, then an error only for want of the model.
     assert_eq!(e["state"], "error");
+    // The steps around the model are checked before anything runs.
+    assert!(h.engine.call("upscale", &json!({ "path": a, "model": "general", "factor": 2.0, "detail": "5" })).is_err());
+    for detail in ["auto", "full", "2", "4"] {
+        assert!(h.engine.call("upscale", &json!({ "path": a, "model": "general", "factor": 2.0, "detail": detail, "denoise": 0.5, "sharpen": 0.3 })).is_ok(), "{detail}");
+    }
+    // How much of its size a picture's detail is, for the panel to say.
+    let detail = h.call("detail_scale", json!({ "path": a }))["detail"].as_u64().unwrap();
+    assert!((1..=4).contains(&detail));
 }
 
 #[test]

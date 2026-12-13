@@ -416,6 +416,38 @@ jobs:
         with:
           workspaces: core -> target
           key: windows
+      # The runner image's Git Bash no longer ships unzip, which the Flutter
+      # action unpacks the SDK with whenever its cache is cold ("unzip:
+      # command not found"). Where it is missing, 7-Zip stands in for it.
+      - name: Provide unzip for the Flutter action
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/shims"
+            cat > "$RUNNER_TEMP/shims/unzip" <<'SHIM'
+          #!/usr/bin/env bash
+          # unzip [-q] [-o] ARCHIVE [-d DEST], by way of 7-Zip.
+          dest=.
+          archive=
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift ;;
+              -*) ;;
+              *) archive="$1" ;;
+            esac
+            shift
+          done
+          # 7-Zip is a Windows program: give it Windows paths.
+          if command -v cygpath >/dev/null; then
+            dest=$(cygpath -w "$dest")
+            archive=$(cygpath -w "$archive")
+          fi
+          exec 7z x -y -bso0 -bsp0 "-o$dest" "$archive"
+          SHIM
+            chmod +x "$RUNNER_TEMP/shims/unzip"
+            echo "$RUNNER_TEMP/shims" >> "$GITHUB_PATH"
+            echo "unzip was missing: using 7-Zip in its place"
+          fi
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

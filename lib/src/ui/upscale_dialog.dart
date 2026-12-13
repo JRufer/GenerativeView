@@ -90,6 +90,53 @@ class _UpscalePanelState extends State<UpscalePanel> {
   late bool _keepMetadata = widget.state.prefFlag('pref_keep_metadata', true);
   bool _busy = false;
 
+  /// The steps around the model: how much of its size the picture's detail
+  /// is taken to be (auto, full, or 2 to 4), how strongly the General model
+  /// denoises and how much to sharpen after, both in percent.
+  late String _sourceDetail = widget.state.upscaleDetail;
+  late double _denoise = widget.state.upscaleDenoise;
+  late double _sharpen = widget.state.upscaleSharpen;
+
+  /// What the detail check finds in the (one) picture, once measured.
+  int? _measured;
+
+  void _setEnhance({String? detail, double? denoise, double? sharpen}) {
+    setState(() {
+      _sourceDetail = detail ?? _sourceDetail;
+      _denoise = denoise ?? _denoise;
+      _sharpen = sharpen ?? _sharpen;
+    });
+  }
+
+  /// The detail factor in use: as set, or as measured for auto (1 until
+  /// it is known).
+  int get _shrink => switch (_sourceDetail) {
+    'auto' => _measured ?? 1,
+    'full' => 1,
+    _ => int.tryParse(_sourceDetail) ?? 1,
+  };
+
+  /// One line under the size: what the detail check and the passes will
+  /// do to get there, when it is more than one run of the model.
+  String? _route(MediaItem item, double factor) {
+    if (item.width <= 0 || item.height <= 0) return null;
+    final k = _shrink;
+    final (sw, sh) = ((item.width / k).ceil(), (item.height / k).ceil());
+    final (tw, th) = ((item.width * factor).round(), (item.height * factor).round());
+    // Each run of the model is 4×.
+    var passes = 1;
+    var (w, h) = (sw * 4, sh * 4);
+    while ((w < tw || h < th) && passes < 6) {
+      passes++;
+      (w, h) = (w * 4, h * 4);
+    }
+    final parts = [
+      if (k > 1) 'shrunk to $sw × $sh first',
+      if (passes > 1) '$passes passes of the 4× model',
+    ];
+    return parts.isEmpty ? null : parts.join(', then ');
+  }
+
   /// Hires fix: after the upscale here, send it to a server to redraw
   /// lightly at the larger size, adding real detail.
   late bool _refine = widget.state.prefFlag('pref_refine', false);
@@ -119,7 +166,13 @@ class _UpscalePanelState extends State<UpscalePanel> {
   late bool _keepSize = widget.detail;
 
   bool get _detailOffered => widget.state.regionFinder != null && _refinable;
-  bool get _detailOn => _detailOffered && _detail.on;
+
+  /// Faces and hands are found here but redrawn on the server, so they
+  /// go with the server's part of an upscale: off whenever refining on a
+  /// server is off (unless the panel was opened to fix them and nothing
+  /// else).
+  bool get _detailAllowed => _refine || widget.detail;
+  bool get _detailOn => _detailOffered && _detailAllowed && _detail.on;
 
   /// Only the detail pass: nothing upscaled or refined.
   bool get _detailOnly => _detailOn && _keepSize && !_refine;
@@ -145,6 +198,14 @@ class _UpscalePanelState extends State<UpscalePanel> {
     super.initState();
     if (widget.items.any((i) => !i.generated)) widget.state.knowContent();
     _server = _pickServer();
+    // The model last used, if it is still on offer.
+    final last = widget.state.prefText('pref_upscale_model', '');
+    if (widget.models.models.any((m) => m.id == last)) _model = last;
+    if (widget.items.length == 1) {
+      widget.state.detailScale(widget.items.single).then((k) {
+        if (mounted) setState(() => _measured = k);
+      }, onError: (Object _) {});
+    }
     widget.state.metadata(widget.items.first).then((info) {
       if (!mounted) return;
       _made = madeOn(info.source);
@@ -171,8 +232,15 @@ class _UpscalePanelState extends State<UpscalePanel> {
     final model = _usesModel ? _chosen : null;
     if (_usesModel && model == null) return;
     setState(() => _busy = true);
+    // Kept for every upscale made here from now on, the ones a server
+    // refines included.
+    final prefs = widget.state;
+    if (prefs.upscaleDetail != _sourceDetail) prefs.setPref('pref_upscale_detail', _sourceDetail);
+    if (prefs.upscaleDenoise != _denoise) prefs.setPref('pref_upscale_denoise', _denoise.round());
+    if (prefs.upscaleSharpen != _sharpen) prefs.setPref('pref_upscale_sharpen', _sharpen.round());
     if (model != null) {
-      var ready = model.installed;
+      if (prefs.prefText('pref_upscale_model', '') != model.id) prefs.setPref('pref_upscale_model', model.id);
+      var ready = widget.state.upscaleFilesNeeded(model).isEmpty;
       if (!ready) ready = await widget.state.downloadUpscaleModel(widget.models, model);
       if (!mounted) return;
       if (!ready) {
@@ -306,7 +374,7 @@ class _UpscalePanelState extends State<UpscalePanel> {
           Text(
             _detailOnly
                 ? 'Faces and hands are found on this device, each redrawn up close on a server, and put back. The rest of the picture is not touched.'
-                : 'Upscaled on this device with Real-ESRGAN; nothing is uploaded unless you refine on a server.',
+                : 'Upscaled on this device; nothing is uploaded unless you refine on a server.',
             style: const TextStyle(fontSize: 12.5, color: Palette.muted, height: 1.4),
           ),
           if (!_detailOnly) ...[
@@ -327,7 +395,13 @@ class _UpscalePanelState extends State<UpscalePanel> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(m.name, style: const TextStyle(fontSize: 13.5)),
                     subtitle: Text(
-                      m.installed ? m.detail : '${m.detail}\nDownloaded once on first use: ${formatBytes(m.bytes)} from github.com',
+                      () {
+                        final needed = widget.state.upscaleFilesNeeded(m, extras: _denoise < 99.5);
+                        if (needed.isEmpty) return m.detail;
+                        final bytes = needed.fold(0, (sum, f) => sum + f.bytes);
+                        return '${m.detail}\n${formatBytes(bytes)}, downloaded once from github.com.';
+                      }(),
+                      key: ValueKey<String>('upscale-model-note-${m.id}'),
                       style: const TextStyle(fontSize: 12, color: Palette.muted),
                     ),
                   ),
@@ -397,10 +471,21 @@ class _UpscalePanelState extends State<UpscalePanel> {
           else if (item.width > 0 && !many)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                ownSize ? '${item.width} × ${item.height}, redrawn at $w × $h' : '${item.width} × ${item.height} to $w × $h',
-                key: const ValueKey<String>('upscale-size'),
-                style: const TextStyle(fontSize: 12, color: Palette.faint),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ownSize ? '${item.width} × ${item.height}, redrawn at $w × $h' : '${item.width} × ${item.height} to $w × $h',
+                    key: const ValueKey<String>('upscale-size'),
+                    style: const TextStyle(fontSize: 12, color: Palette.faint),
+                  ),
+                  if (!ownSize && _route(item, refine ? _hiresScale : factor) != null)
+                    Text(
+                      _route(item, refine ? _hiresScale : factor)!,
+                      key: const ValueKey<String>('upscale-route'),
+                      style: const TextStyle(fontSize: 12, color: Palette.faint),
+                    ),
+                ],
               ),
             )
           else if (many)
@@ -446,8 +531,17 @@ class _UpscalePanelState extends State<UpscalePanel> {
               onFound: (found) => _found = found,
               path: many ? null : item.path,
               aspect: item.width > 0 && item.height > 0 ? item.width / item.height : 1,
-              enabled: !_busy,
+              enabled: !_busy && _detailAllowed,
             ),
+            if (!_detailAllowed)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'Faces and hands are redrawn on a server. Turn on "Then refine on a server" to use them.',
+                  key: ValueKey<String>('upscale-detail-needs-server'),
+                  style: TextStyle(fontSize: 12, color: Palette.faint, height: 1.35),
+                ),
+              ),
             if (_detailOn && servers.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -460,6 +554,10 @@ class _UpscalePanelState extends State<UpscalePanel> {
               ),
           ],
           if (!_detailOnly) ...[
+          if (!_detailOnly && _usesModel) ...[
+            const SizedBox(height: 14),
+            _enhanceSection(context, item, many),
+          ],
           const PanelHeading('Metadata'),
           Wrap(
             spacing: 8,
@@ -579,7 +677,7 @@ class _UpscalePanelState extends State<UpscalePanel> {
               ? (refine ? 'Upscale, refine and fix' : 'Upscale and fix')
               : ownSize
               ? (many ? 'Refine ${widget.items.length}' : 'Refine')
-              : _chosen?.installed == false
+              : _chosen != null && widget.state.upscaleFilesNeeded(_chosen!, extras: _denoise < 99.5).isNotEmpty
               ? (refine ? 'Download, upscale and refine' : 'Download and upscale')
               : refine
               ? (many ? 'Upscale and refine ${widget.items.length}' : 'Upscale and refine')
@@ -592,6 +690,122 @@ class _UpscalePanelState extends State<UpscalePanel> {
   }
 
   static String _stem(String name) => name.replaceFirst(RegExp(r'\.[^.]+$'), '');
+
+  /// The steps around the model, folded away to one line: source detail,
+  /// denoise (the General model's) and sharpen.
+  Widget _enhanceSection(BuildContext context, MediaItem item, bool many) {
+    final general = _chosen?.files.any((f) => f.file.contains('-wdn-')) ?? false;
+    final detailText = switch (_sourceDetail) {
+      'auto' => 'auto',
+      'full' => 'full',
+      _ => '÷$_sourceDetail',
+    };
+    final changed = _sourceDetail != 'auto' || (general && _denoise < 99.5) || _sharpen > 0;
+    final summary = [
+      'Source detail $detailText',
+      if (general) 'Denoise ${_denoise.round()}%',
+      _sharpen > 0 ? 'Sharpen ${_sharpen.round()}%' : 'Sharpen off',
+    ].join(' · ');
+    final measured = _measured;
+    final detailNote = switch (_sourceDetail) {
+      'auto' => many
+          ? 'Each picture is checked: one that was enlarged before is shrunk to its real detail first, so the model has something to work from.'
+          : measured == null
+          ? 'Checks whether the picture was enlarged before, and shrinks it to its real detail first.'
+          : measured > 1
+          ? 'This picture looks enlarged $measured× already, so it is shrunk to '
+                '${(item.width / measured).ceil()} × ${(item.height / measured).ceil()} first and the model works from its real detail.'
+          : 'This picture is at full detail: nothing is shrunk.',
+      'full' => 'The picture goes to the model as it is.',
+      _ => 'Shrunk $_sourceDetail× first: for a picture you know was enlarged that much.',
+    };
+    Widget slider(String name, String key, double value, String shown, ValueChanged<double>? onChanged, String note) {
+      return Opacity(
+        opacity: onChanged == null ? 0.45 : 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text(name, style: const TextStyle(fontSize: 13)),
+                const Spacer(),
+                Text(
+                  shown,
+                  key: ValueKey<String>('$key-value'),
+                  style: const TextStyle(fontSize: 13, color: Palette.muted, fontFeatures: [FontFeature.tabularFigures()]),
+                ),
+              ],
+            ),
+            Slider(
+              key: ValueKey<String>(key),
+              value: value,
+              min: 0,
+              max: 100,
+              divisions: 20,
+              label: shown,
+              onChanged: onChanged,
+            ),
+            Text(note, style: const TextStyle(fontSize: 11.5, color: Palette.faint, height: 1.35)),
+          ],
+        ),
+      );
+    }
+
+    return FoldSection(
+      label: 'Enhance',
+      summary: summary,
+      summaryKey: const ValueKey<String>('upscale-enhance-summary'),
+      toggleKey: const ValueKey<String>('upscale-enhance'),
+      highlight: changed,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 8),
+          const Text('Source detail', style: TextStyle(fontSize: 13)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (value, label) in const [('auto', 'Auto'), ('full', 'Full'), ('2', '÷2'), ('3', '÷3'), ('4', '÷4')])
+                ChoiceChipButton(
+                  key: ValueKey<String>('upscale-detail-$value'),
+                  label: label,
+                  selected: _sourceDetail == value,
+                  onTap: _busy ? null : () => _setEnhance(detail: value),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            detailNote,
+            key: const ValueKey<String>('upscale-detail-note'),
+            style: const TextStyle(fontSize: 11.5, color: Palette.faint, height: 1.35),
+          ),
+          const SizedBox(height: 14),
+          slider(
+            'Denoise',
+            'upscale-denoise',
+            _denoise,
+            '${_denoise.round()}%',
+            _busy || !general ? null : (v) => _setEnhance(denoise: v),
+            general
+                ? 'Lower keeps more of the picture\'s grain and texture; 100% is the cleanest.'
+                : 'The General model only.',
+          ),
+          const SizedBox(height: 14),
+          slider(
+            'Sharpen',
+            'upscale-sharpen',
+            _sharpen,
+            _sharpen > 0 ? '${_sharpen.round()}%' : 'Off',
+            _busy ? null : (v) => _setEnhance(sharpen: v),
+            'Crisps edges after resizing. Off by default.',
+          ),
+        ],
+      ),
+    );
+  }
 
   /// The switch for hires fix, and when it is on, the server and how much
   /// it redraws.

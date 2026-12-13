@@ -57,6 +57,7 @@ const List<(String, List<Credit>)> credits = [
       Credit('rusqlite', 'SQLite from Rust', 'MIT', 'https://github.com/rusqlite/rusqlite'),
       Credit('image', 'Reading PNG, JPEG, WebP, GIF and BMP', 'MIT / Apache-2.0', 'https://github.com/image-rs/image'),
       Credit('fast_image_resize', 'Thumbnails', 'MIT / Apache-2.0', 'https://github.com/Cykooz/fast_image_resize'),
+      Credit('RePixel', 'The upscaler\'s enhancement steps', 'MIT / Apache-2.0', 'https://github.com/JRufer/re-pixel'),
       Credit('jpeg-encoder', 'Saving thumbnails; based in part on the work of the Independent JPEG Group', 'MIT / Apache-2.0, IJG', 'https://github.com/vstroebel/jpeg-encoder'),
       Credit('gemm', 'Matrix arithmetic for upscaling and content search', 'MIT', 'https://github.com/sarah-ek/gemm'),
       Credit('Rayon', 'Using every core', 'MIT / Apache-2.0', 'https://github.com/rayon-rs/rayon'),

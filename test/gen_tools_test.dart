@@ -574,7 +574,11 @@ void main() {
       await pumpUntil(tester, () => find.byKey(const ValueKey('hires-switch')).evaluate().isNotEmpty, what: 'upscale');
       // A bottom sheet slides up; tap once it is in place.
       await tester.pump(const Duration(milliseconds: 800));
+      // Faces and hands are redrawn on the server, so they are off, and
+      // say why, until refining on a server is on.
+      expect(find.byKey(const ValueKey('upscale-detail-needs-server'), skipOffstage: false), findsOneWidget);
       await tap(tester, find.byKey(const ValueKey('hires-switch')));
+      expect(find.byKey(const ValueKey('upscale-detail-needs-server'), skipOffstage: false), findsNothing);
       await tap(tester, find.byKey(const ValueKey('hires-scale-3')));
       expect(find.byKey(const ValueKey('tiles-section')), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const ValueKey('tiles-caption'))).data, startsWith('16 tiles'));
