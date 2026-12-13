@@ -55,6 +55,16 @@ class _MediaGridState extends State<MediaGrid> {
   int _seenScrollTop = 0;
   double _seenTileSize = 0;
   String? _seenFolder;
+  ViewMode _seenMode = ViewMode.grid;
+
+  /// The tile size the grid was last laid out with.
+  double _laidOutTileSize = 0;
+
+  /// Where the grid was when the focus view opened: the scroll offset, the
+  /// picture opened, and the columns and row height then. Coming back to
+  /// the same picture, the grid goes back to exactly there once the panels
+  /// have slid back in and it has its old shape again.
+  ({double offset, int index, int columns, double rowExtent})? _return;
 
   // Double-tap detection done by hand: a GestureDetector with onDoubleTap
   // would hold every single tap back for 300 ms.
@@ -76,6 +86,7 @@ class _MediaGridState extends State<MediaGrid> {
     _seenReveal = state.revealTick;
     _seenScrollTop = state.scrollTopTick;
     _seenTileSize = state.tileSize;
+    _seenMode = state.mode;
     state.addListener(_onState);
     HardwareKeyboard.instance.addHandler(_onKey);
     if (state.selectedIndex >= 0) {
@@ -117,7 +128,23 @@ class _MediaGridState extends State<MediaGrid> {
     }
     if (state.folder != _seenFolder) {
       _seenFolder = state.folder;
+      _return = null;
       if (_scroll.hasClients) _scroll.jumpTo(0);
+    }
+    if (state.mode != _seenMode) {
+      _seenMode = state.mode;
+      if (state.mode == ViewMode.focus) {
+        // The panels are about to fold away and the grid to reflow under
+        // the focus view; remember how it stood.
+        _return = _scroll.hasClients && state.selectedIndex >= 0
+            ? (
+                offset: _scroll.offset,
+                index: state.selectedIndex,
+                columns: _columns,
+                rowExtent: _rowExtent,
+              )
+            : null;
+      }
     }
     if (state.scrollTopTick != _seenScrollTop) {
       _seenScrollTop = state.scrollTopTick;
@@ -251,6 +278,28 @@ class _MediaGridState extends State<MediaGrid> {
     }
   }
 
+  /// After the grid changed shape (a panel sliding in or out, the window
+  /// resized): put it back where it was when the focus view opened, if it
+  /// is that shape again and still on that picture; otherwise just keep the
+  /// selected tile on screen.
+  void _settle() {
+    if (!mounted || !_scroll.hasClients) return;
+    final back = _return;
+    if (back != null && state.mode == ViewMode.grid) {
+      if (back.index != state.selectedIndex) {
+        _return = null;
+      } else if (back.columns == _columns &&
+          (back.rowExtent - _rowExtent).abs() < 0.01) {
+        _return = null;
+        _scroll.jumpTo(
+          back.offset.clamp(0.0, _scroll.position.maxScrollExtent).toDouble(),
+        );
+        if (_selectionInView()) return;
+      }
+    }
+    _reveal(state.selectedIndex);
+  }
+
   /// The tile last ticked or unticked, where a Shift-click run starts.
   int _anchor = -1;
 
@@ -351,6 +400,7 @@ class _MediaGridState extends State<MediaGrid> {
   }
 
   void _pointerSignal(PointerSignalEvent e) {
+    _return = null;
     if (e is PointerScrollEvent && _ctrl) {
       final step = e.scrollDelta.dy > 0 ? 1 / 1.12 : 1.12;
       state.setTileSize(state.tileSize * step);
@@ -453,20 +503,28 @@ class _MediaGridState extends State<MediaGrid> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // When the view gets shorter under a selection that was on screen
-        // (the metadata footer opening, the soft keyboard coming up), keep
-        // that tile in sight.
-        if (constraints.maxHeight < _viewport && _selectionInView()) {
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _reveal(state.selectedIndex),
-          );
-        }
         final width = constraints.maxWidth;
         final columns = math.max(
           1,
           ((width - _gap) / (state.tileSize + _gap)).floor(),
         );
         final tile = (width - _gap * (columns + 1)) / columns;
+        // When the view changes shape under a selection that was on screen,
+        // keep that tile in sight: the view getting shorter (the metadata
+        // footer opening, the soft keyboard coming up), or narrower or wider
+        // so that the rows reflow (a side panel sliding in or out, as on the
+        // way back from the focus view). Frame by frame through a panel's
+        // movement, this holds the tile on screen to the end. A change of
+        // tile size keeps its own place; see [_onState].
+        final reflowed =
+            state.tileSize == _laidOutTileSize &&
+            (columns != _columns || (tile + _gap - _rowExtent).abs() > 0.01);
+        final waiting = _return != null && state.mode == ViewMode.grid;
+        if ((constraints.maxHeight < _viewport || reflowed) &&
+            (waiting || _selectionInView())) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
+        }
+        _laidOutTileSize = state.tileSize;
         _columns = columns;
         _rowExtent = tile + _gap;
         _viewport = constraints.maxHeight;
@@ -508,7 +566,12 @@ class _MediaGridState extends State<MediaGrid> {
         }
 
         final grid = Listener(
-          onPointerDown: _pointerDown,
+          // A touch on the grid: where it goes from here is the user's
+          // doing, so it is no longer put back where it was.
+          onPointerDown: (e) {
+            _return = null;
+            _pointerDown(e);
+          },
           onPointerMove: _pointerMove,
           onPointerUp: _pointerUp,
           onPointerCancel: _pointerUp,
