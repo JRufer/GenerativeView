@@ -141,15 +141,186 @@ class _UpdateBody extends StatelessWidget {
   }
 }
 
+const List<String> _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+String _day(DateTime when) {
+  final local = when.toLocal();
+  return '${_months[local.month - 1]} ${local.day}';
+}
+
+String _megabytes(int bytes) => '${(bytes / (1024 * 1024)).round()} MB';
+
+/// Every build newer than this one, newest first, each with what it changed
+/// and a button that downloads and installs it here. Nothing until a check
+/// has found some.
+class NewBuildsList extends StatelessWidget {
+  const NewBuildsList({super.key, required this.updater});
+  final Updater? updater;
+
+  @override
+  Widget build(BuildContext context) {
+    final updater = this.updater;
+    if (updater == null || !updater.canCheck) return const SizedBox.shrink();
+    return ValueListenableBuilder<UpdateStatus>(
+      valueListenable: updater.status,
+      builder: (context, status, _) {
+        if (status.builds.isEmpty) return const SizedBox.shrink();
+        return Column(
+          key: const ValueKey<String>('update-builds'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 14, bottom: 2),
+              child: Text(
+                status.builds.length == 1 ? '1 new build' : '${status.builds.length} new builds',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.4, color: Palette.muted),
+              ),
+            ),
+            for (final (index, build) in status.builds.indexed)
+              _BuildRow(updater: updater, status: status, item: build, newest: index == 0),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _BuildRow extends StatelessWidget {
+  const _BuildRow({required this.updater, required this.status, required this.item, required this.newest});
+  final Updater updater;
+  final UpdateStatus status;
+  final AvailableBuild item;
+  final bool newest;
+
+  /// The most changes listed before the rest are left to the release page.
+  static const int _shown = 4;
+
+  Future<void> _install(BuildContext context, InstallWay way) async {
+    if (way == InstallWay.page) {
+      final opened = await openUrl(item.page.toString());
+      if (!opened && context.mounted) toast(context, 'Could not open the release page');
+      return;
+    }
+    await updater.install(item);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (way, asset) = updater.plan(item);
+    final active = status.build?.tag == item.tag;
+    // One at a time: while a build is coming down, or is in place waiting
+    // for a restart, the others wait.
+    final busy = status.stage == UpdateStage.downloading || status.stage == UpdateStage.installed;
+    final String? state = !active
+        ? null
+        : switch (status.stage) {
+            UpdateStage.downloading => 'Downloading ${((status.progress ?? 0) * 100).round()}%',
+            UpdateStage.installed => 'Installed, restart to use it',
+            UpdateStage.readyToInstall => 'Downloaded',
+            _ => null,
+          };
+    final published = item.published;
+    return Container(
+      key: ValueKey<String>('update-build-${item.number}'),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Palette.line))),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                child: Text(item.title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Palette.text)),
+              ),
+              if (newest) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(border: Border.all(color: Palette.accent), borderRadius: BorderRadius.circular(8)),
+                  child: const Text('Newest', style: TextStyle(fontSize: 11, color: Palette.accent)),
+                ),
+              ],
+              const Spacer(),
+              Text(
+                [if (published != null) _day(published), if (asset != null) _megabytes(asset.size)].join(' · '),
+                style: const TextStyle(fontSize: 12, color: Palette.muted),
+              ),
+            ],
+          ),
+          for (final change in item.changes.take(_shown))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('•  ', style: TextStyle(fontSize: 12.5, height: 1.35, color: Palette.faint)),
+                  Expanded(
+                    child: Text(change, style: const TextStyle(fontSize: 12.5, height: 1.35, color: Palette.muted)),
+                  ),
+                ],
+              ),
+            ),
+          if (item.changes.length > _shown)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('and ${item.changes.length - _shown} more', style: const TextStyle(fontSize: 12.5, color: Palette.faint)),
+            ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              if (state != null)
+                Expanded(
+                  child: Text(state, style: const TextStyle(fontSize: 12.5, color: Palette.accent)),
+                )
+              else
+                const Spacer(),
+              TextButton(
+                onPressed: () => openUrl(item.page.toString()),
+                child: const Text('What\'s new'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: ValueKey<String>('update-build-install-${item.number}'),
+                onPressed: busy ? null : () => _install(context, way),
+                child: Text(way == InstallWay.page ? 'Open page' : 'Install'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Where this build stands, then the newer builds to pick from: what
+/// Settings > Updates and the update panel both show.
+class UpdatesView extends StatelessWidget {
+  const UpdatesView({super.key, required this.updater});
+  final Updater? updater;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      UpdateCard(updater: updater),
+      NewBuildsList(updater: updater),
+    ],
+  );
+}
+
 /// The update on its own, from the toast that says one is out.
 Future<void> showUpdatePanel(BuildContext context) => showPanel<void>(
   context,
   title: 'Update',
   icon: Icons.system_update_alt,
-  width: 440,
-  builder: (context) => Padding(
-    padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
-    child: UpdateCard(updater: appUpdater),
+  width: 480,
+  builder: (context) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
+      child: UpdatesView(updater: appUpdater),
+    ),
   ),
 );
 

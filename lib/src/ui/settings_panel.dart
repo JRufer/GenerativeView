@@ -9,7 +9,7 @@ import '../desktop_integration.dart';
 import '../render_queue.dart';
 import '../theme.dart';
 import 'meta_panel.dart' show toast;
-import '../platform.dart' show trashAsksFirst;
+import '../platform.dart' show openUrl, trashAsksFirst;
 import 'presets_ui.dart';
 import 'remix_dialog.dart' show BackendSettings;
 import 'sheet.dart';
@@ -43,7 +43,8 @@ enum _Section {
   search('Search and AI', Icons.auto_awesome_outlined),
   notifications('Notifications', Icons.notifications_outlined),
   appearance('Appearance', Icons.palette_outlined),
-  storage('Storage', Icons.storage_outlined);
+  storage('Storage', Icons.storage_outlined),
+  updates('Updates', Icons.system_update_alt);
 
   const _Section(this.label, this.icon);
   final String label;
@@ -88,6 +89,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
       _Section.presets => PresetSettings(state: widget.state),
       _Section.servers => BackendSettings(state: widget.state),
       _Section.search => _Search(state: widget.state),
+      _Section.updates => _Updates(state: widget.state),
     },
   );
 
@@ -195,21 +197,64 @@ class _General extends StatelessWidget {
         onChanged: (_) => state.toggleFollowNew(),
       ),
       const _DefaultViewer(),
-      if (appUpdater?.canCheck ?? false) ...[
+    ],
+  );
+}
+
+/// Updates: whether to look for them, where this build stands, and the
+/// newer builds to download and install.
+class _Updates extends StatefulWidget {
+  const _Updates({required this.state});
+  final AppState state;
+
+  @override
+  State<_Updates> createState() => _UpdatesState();
+}
+
+class _UpdatesState extends State<_Updates> {
+  @override
+  void initState() {
+    super.initState();
+    // Opening the section is asking what is new: look, unless a check has
+    // already answered or an update is under way.
+    final updater = appUpdater;
+    if (updater != null && updater.canCheck && updater.status.value.stage == UpdateStage.idle) updater.check();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final updater = appUpdater;
+    if (updater == null || !updater.canCheck) {
+      return _Page(
+        children: [
+          _Line(
+            title: 'This build doesn\'t update itself',
+            detail: 'Only the automatic builds from GitHub Releases can. Get one there and it keeps itself up to date from then on.',
+            child: OutlinedButton(
+              key: const ValueKey<String>('update-releases'),
+              onPressed: () => openUrl('https://github.com/$updateRepository/releases'),
+              child: const Text('Releases'),
+            ),
+          ),
+        ],
+      );
+    }
+    return _Page(
+      children: [
         _Pref(
-          state,
+          widget.state,
           updateCheckPref,
           'Check for updates',
           true,
           detail: 'Look on GitHub for a newer build a little after the app starts, and every few hours while it is open. Nothing installs until you say so.',
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 8),
-          child: UpdateCard(updater: appUpdater),
+          padding: const EdgeInsets.only(top: 12),
+          child: UpdatesView(updater: updater),
         ),
       ],
-    ],
-  );
+    );
+  }
 }
 
 /// On Linux, a way to make this the program pictures open in when

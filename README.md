@@ -231,7 +231,7 @@ On Ubuntu / Debian: `sudo apt install ffmpeg` (and `mpv` for the `.tar.gz`).
 
 ### Updates
 
-A build installed from Releases looks for a newer `build-<n>` a little after it starts, and every six hours while it stays open, and says so at the foot of the window when there is one. Nothing installs until you tap **Install** (in that message, **Settings › General**, or **⋮ › About**). Turn it off with **Settings › General › Check for updates**.
+A build installed from Releases looks for a newer `build-<n>` a little after it starts, and every six hours while it stays open, and says so at the foot of the window when there is one. Nothing installs until you tap **Install** (in that message, **Settings › Updates**, or **⋮ › About**). **Settings › Updates** lists every build newer than the one installed, with what each changed, and any of them can be installed from there. Turn the checks off with **Settings › Updates › Check for updates**.
 
 - **Android**: the APK for the device is downloaded, checked against the SHA-256 GitHub lists for it, and handed to Android's installer, which asks before it updates. The first time, Android asks you to allow GenerativeView to install apps.
 - **Linux, AppImage**: the new AppImage is downloaded beside the running one, checked, and moved over it. **Restart** starts it; otherwise it runs next time. The folder the AppImage is in has to be writable. The `.tar.gz` install opens the release page instead.

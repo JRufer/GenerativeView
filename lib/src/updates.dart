@@ -14,6 +14,9 @@
 //            Restart) runs it. Otherwise the release page is opened.
 //   Others   the release page is opened.
 //
+// Settings > Updates lists every build newer than this one with what each
+// changed; any of them can be installed from there, not only the newest.
+//
 // Tagged releases (v0.1.0), pull-request builds and builds made by hand have
 // no build number to compare, so they never look.
 
@@ -76,7 +79,15 @@ class ReleaseAsset {
 
 /// A published automatic build.
 class AvailableBuild {
-  const AvailableBuild({required this.tag, required this.number, required this.title, required this.page, required this.assets});
+  const AvailableBuild({
+    required this.tag,
+    required this.number,
+    required this.title,
+    required this.page,
+    required this.assets,
+    this.published,
+    this.changes = const [],
+  });
 
   /// `build-354`.
   final String tag;
@@ -89,6 +100,12 @@ class AvailableBuild {
   final Uri page;
   final List<ReleaseAsset> assets;
 
+  /// When it was published; null if GitHub's date could not be read.
+  final DateTime? published;
+
+  /// The headline of each change in its notes, as plain text.
+  final List<String> changes;
+
   ReleaseAsset? asset(String name) {
     for (final a in assets) {
       if (a.name == name) return a;
@@ -97,20 +114,42 @@ class AvailableBuild {
   }
 }
 
-/// The newest automatic build in GitHub's [releases] list that is newer
-/// than build [after]; null if there is none. Drafts and pre-releases are
-/// passed over.
-AvailableBuild? newestBuild(Object? releases, {required int after}) {
-  if (releases is! List) return null;
-  AvailableBuild? best;
+/// The headline of each change in a release's notes: the top-level points
+/// under "What's changed", with links and code marks taken out. The notes
+/// are written by tool/release-notes.sh.
+List<String> releaseChanges(Object? body) {
+  if (body is! String) return const [];
+  final out = <String>[];
+  var inside = false;
+  for (final line in const LineSplitter().convert(body)) {
+    if (line.startsWith('## ')) {
+      inside = line.toLowerCase().contains('changed');
+      continue;
+    }
+    if (!inside || !line.startsWith('- ')) continue;
+    final text = line
+        .substring(2)
+        .replaceAllMapped(RegExp(r'\[([^\]]*)\]\([^)]*\)'), (m) => m.group(1)!)
+        .replaceAll(RegExp(r'[`*]'), '')
+        .trim();
+    if (text.isNotEmpty) out.add(text);
+  }
+  return out;
+}
+
+/// Every automatic build in GitHub's [releases] list that is newer than
+/// build [after], newest first. Drafts and pre-releases are passed over.
+List<AvailableBuild> newerBuilds(Object? releases, {required int after}) {
+  if (releases is! List) return const [];
+  final found = <int, AvailableBuild>{};
   for (final r in releases) {
     if (r is! Map || r['draft'] == true || r['prerelease'] == true) continue;
     final tag = r['tag_name'];
     if (tag is! String) continue;
     final number = buildNumberOf(tag);
-    if (number == null || number <= after || (best != null && number <= best.number)) continue;
+    if (number == null || number <= after || found.containsKey(number)) continue;
     final page = Uri.tryParse('${r['html_url'] ?? ''}');
-    best = AvailableBuild(
+    found[number] = AvailableBuild(
       tag: tag,
       number: number,
       title: r['name'] is String && (r['name'] as String).isNotEmpty ? r['name'] as String : 'Build $number',
@@ -119,9 +158,17 @@ AvailableBuild? newestBuild(Object? releases, {required int after}) {
         for (final a in (r['assets'] is List ? r['assets'] as List : const []))
           ?ReleaseAsset.fromJson(a),
       ],
+      published: DateTime.tryParse('${r['published_at'] ?? ''}'),
+      changes: releaseChanges(r['body']),
     );
   }
-  return best;
+  return found.values.toList()..sort((a, b) => b.number.compareTo(a.number));
+}
+
+/// The newest of [newerBuilds]; null if there is none.
+AvailableBuild? newestBuild(Object? releases, {required int after}) {
+  final builds = newerBuilds(releases, after: after);
+  return builds.isEmpty ? null : builds.first;
 }
 
 /// How an update gets onto this machine.
@@ -199,9 +246,15 @@ enum UpdateStage {
 
 @immutable
 class UpdateStatus {
-  const UpdateStatus(this.stage, {this.build, this.progress, this.message});
+  const UpdateStatus(this.stage, {this.build, this.builds = const [], this.progress, this.message});
   final UpdateStage stage;
+
+  /// The build being offered, downloaded or installed: the newest, unless
+  /// another was picked from [builds].
   final AvailableBuild? build;
+
+  /// Every build newer than this one, newest first.
+  final List<AvailableBuild> builds;
 
   /// 0 to 1 while downloading.
   final double? progress;
@@ -210,7 +263,7 @@ class UpdateStatus {
   final String? message;
 
   UpdateStatus copyWith(UpdateStage stage, {double? progress, String? message}) =>
-      UpdateStatus(stage, build: build, progress: progress, message: message);
+      UpdateStatus(stage, build: build, builds: builds, progress: progress, message: message);
 }
 
 const MethodChannel _media = MethodChannel('generativeview/media');
@@ -248,6 +301,7 @@ class Updater {
   Timer? _timer;
   ModelDownload? _download;
   String? _apkPath;
+  List<String> _abiList = const [];
   bool _disposed = false;
 
   int? get currentNumber => buildNumberOf(currentRelease);
@@ -286,8 +340,9 @@ class Updater {
     _set(const UpdateStatus(UpdateStage.checking));
     try {
       final releases = await (fetchReleases ?? _fetchReleases)();
-      final build = newestBuild(releases, after: current);
-      _set(build == null ? const UpdateStatus(UpdateStage.upToDate) : UpdateStatus(UpdateStage.available, build: build));
+      final builds = newerBuilds(releases, after: current);
+      _abiList = await _abis();
+      _set(builds.isEmpty ? const UpdateStatus(UpdateStage.upToDate) : UpdateStatus(UpdateStage.available, build: builds.first, builds: builds));
     } catch (e) {
       _set(UpdateStatus(UpdateStage.failed, message: 'Could not reach GitHub to check for updates.'));
       debugPrint('update check failed: $e');
@@ -319,6 +374,10 @@ class Updater {
     return installFor(build, os: os, abis: await _abis(), appImage: _appImage).$1;
   }
 
+  /// How [build] would be installed here and the file it takes, going by
+  /// what the last check learned about this device.
+  (InstallWay, ReleaseAsset?) plan(AvailableBuild build) => installFor(build, os: os, abis: _abiList, appImage: _appImage);
+
   Future<List<String>> _abis() async {
     if (os != 'android') return const [];
     try {
@@ -332,8 +391,16 @@ class Updater {
 
   /// Fetch the update on offer and put it in place, as [installFor] says.
   /// For [InstallWay.page] there is nothing to do here: the caller opens
-  /// the release page.
-  Future<void> install() async {
+  /// the release page. [pick] installs that build of [UpdateStatus.builds]
+  /// instead of the one on offer.
+  Future<void> install([AvailableBuild? pick]) async {
+    if (pick != null && pick.tag != status.value.build?.tag) {
+      final now = status.value;
+      // Not while another is on its way down or already swapped in.
+      if (now.stage == UpdateStage.downloading || now.stage == UpdateStage.installed) return;
+      _apkPath = null;
+      _set(UpdateStatus(UpdateStage.available, build: pick, builds: now.builds));
+    }
     final build = status.value.build;
     if (build == null) return;
     if (status.value.stage == UpdateStage.readyToInstall && _apkPath != null) {
@@ -348,7 +415,7 @@ class Updater {
       switch (way) {
         case InstallWay.apk:
           final dir = '${(await getApplicationCacheDirectory()).path}/updates';
-          await _clearOld(dir, keep: asset.name);
+          await _clearOld(dir, build);
           await _fetch(build, asset, dir);
           _apkPath = '$dir/${asset.name}';
           _set(status.value.copyWith(UpdateStage.readyToInstall));
@@ -387,16 +454,26 @@ class Updater {
     }
   }
 
-  Future<void> _clearOld(String dir, {required String keep}) async {
+  /// Empty [dir] of anything fetched for a build other than [build]. The
+  /// file has the same name in every build, so a note beside it says which
+  /// it is from; a part-fetched copy of the same build carries on where it
+  /// stopped.
+  Future<void> _clearOld(String dir, AvailableBuild build) async {
     final folder = Directory(dir);
-    if (!await folder.exists()) return;
-    await for (final entity in folder.list()) {
-      final name = entity.uri.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
-      // A part-fetched copy of the same file carries on where it stopped.
-      if (name == keep || name.startsWith('$keep.')) continue;
-      try {
-        await entity.delete(recursive: true);
-      } catch (_) {}
+    final note = File('$dir/build.txt');
+    try {
+      if (await note.exists() && (await note.readAsString()).trim() == build.tag) return;
+      if (await folder.exists()) {
+        await for (final entity in folder.list()) {
+          try {
+            await entity.delete(recursive: true);
+          } catch (_) {}
+        }
+      }
+      await folder.create(recursive: true);
+      await note.writeAsString(build.tag);
+    } on FileSystemException {
+      // The download says so if the folder can't be written.
     }
   }
 
@@ -443,7 +520,7 @@ class Updater {
     } on FileSystemException {
       throw UpdateFailed('Can\'t write to $folder, where the AppImage is. Download it from the release page instead.');
     }
-    await _clearOld(staging, keep: asset.name);
+    await _clearOld(staging, build);
     await _fetch(build, asset, staging);
     final fresh = File('$staging/${asset.name}');
     final expected = asset.sha256;
