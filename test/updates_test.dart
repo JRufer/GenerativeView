@@ -4,11 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:generativeview/src/updates.dart';
 import 'package:generativeview/src/ui/update_ui.dart';
 
-Map<String, Object?> _release(String tag, {bool draft = false, bool pre = false, List<String> files = const ['GenerativeView-arm64-v8a.apk', 'GenerativeView-x86_64.AppImage']}) => {
+Map<String, Object?> _release(String tag, {bool draft = false, bool pre = false, String? body, List<String> files = const ['GenerativeView-arm64-v8a.apk', 'GenerativeView-x86_64.AppImage']}) => {
   'tag_name': tag,
   'name': tag.startsWith('build-') ? 'Build ${tag.substring(6)}' : tag,
   'draft': draft,
   'prerelease': pre,
+  'published_at': '2026-12-13T03:16:49Z',
+  'body': ?body,
   'html_url': 'https://github.com/JRufer/GenerativeView/releases/tag/$tag',
   'assets': [
     for (final f in files)
@@ -125,5 +127,61 @@ void main() {
     expect(find.text('Build 354 is out'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('update-install')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('update-notes')), findsOneWidget);
+  });
+
+  test('every newer build is listed, newest first, with what it changed', () {
+    const body = '''
+Built from [`81e1a46`](https://github.com/JRufer/GenerativeView/commit/81e1a46).
+
+## What's changed
+
+- Hires fix done wholly on the server ([#117](https://github.com/JRufer/GenerativeView/pull/117))
+  > Brings the hires fix up to what InvokeAI's own Upscale tab does.
+- Keep the grid's place on the way back ([#115](https://github.com/JRufer/GenerativeView/pull/115))
+
+**Full diff**: [build-392...81e1a46](https://github.com/JRufer/GenerativeView/compare/a...b)
+
+## Install
+
+- **Linux**: `GenerativeView-x86_64.AppImage`
+''';
+    final builds = newerBuilds([
+      _release('build-351'),
+      _release('build-354'),
+      _release('v0.3.0'),
+      _release('build-356', body: body),
+      _release('build-355', draft: true),
+    ], after: 353);
+    expect([for (final b in builds) b.tag], ['build-356', 'build-354']);
+    expect(builds.first.changes, ['Hires fix done wholly on the server (#117)', 'Keep the grid\'s place on the way back (#115)']);
+    expect(builds.first.published, DateTime.utc(2026, 12, 13, 3, 16, 49));
+    expect(builds.last.changes, isEmpty);
+    expect(releaseChanges(null), isEmpty);
+  });
+
+  testWidgets('the list shows each newer build, and any of them can be picked', (tester) async {
+    final updater = Updater(
+      currentRelease: 'build-353',
+      enabled: () => true,
+      os: 'windows',
+      environment: const {},
+      fetchReleases: () async => [
+        _release('build-356', body: '## What\'s changed\n\n- Faster grid\n'),
+        _release('build-354'),
+      ],
+    );
+    addTearDown(updater.dispose);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: UpdatesView(updater: updater)))));
+    expect(find.byKey(const ValueKey<String>('update-builds')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey<String>('update-check')));
+    await tester.pumpAndSettle();
+    expect(updater.status.value.builds.length, 2);
+    expect(find.text('2 new builds'), findsOneWidget);
+    expect(find.text('Newest'), findsOneWidget);
+    expect(find.text('Faster grid'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('update-build-install-356')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('update-build-install-354')), findsOneWidget);
+    // Nothing here can be installed in place on Windows: the row leads to the page.
+    expect(find.text('Open page'), findsNWidgets(2));
   });
 }
