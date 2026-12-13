@@ -640,9 +640,34 @@ void main() {
     await settle(tester);
     await pumpUntil(tester, () => find.byKey(const ValueKey('upscale-start')).evaluate().isNotEmpty, what: 'the upscale panel');
     await settle(tester);
-    expect(find.text('Real-ESRGAN general'), findsOneWidget);
-    expect(find.text('Real-ESRGAN anime'), findsOneWidget);
+    expect(find.text('General'), findsOneWidget);
+    expect(find.text('Art'), findsOneWidget);
+    expect(models!.models.map((m) => m.id), ['general', 'anime']);
+    // The General model comes with its weak-denoise sibling, fetched only
+    // when the denoise is turned down.
+    expect(models.models.first.files.map((f) => f.file), ['realesr-general-x4v3.pth', 'realesr-general-wdn-x4v3.pth']);
+    expect(state.upscaleFilesNeeded(models.models.first, extras: true).map((f) => f.file), contains('realesr-general-wdn-x4v3.pth'));
+    expect(state.upscaleFilesNeeded(models.models.first, extras: false).map((f) => f.file), isNot(contains('realesr-general-wdn-x4v3.pth')));
     expect(find.text('320 × 320 to 640 × 640'), findsOneWidget);
+    // The steps around the model, folded to a line; opened, they are the
+    // source detail, the denoise and the sharpening.
+    expect(tester.widget<Text>(find.byKey(const ValueKey('upscale-enhance-summary'))).data, 'Source detail auto · Denoise 100% · Sharpen off');
+    expect(find.byKey(const ValueKey('upscale-detail-auto')), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('upscale-enhance')));
+    await tester.tap(find.byKey(const ValueKey('upscale-enhance')));
+    await settle(tester);
+    for (final key in ['upscale-detail-auto', 'upscale-detail-full', 'upscale-detail-2', 'upscale-detail-4', 'upscale-denoise', 'upscale-sharpen']) {
+      expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+    }
+    await tester.ensureVisible(find.byKey(const ValueKey('upscale-detail-2')));
+    await tester.tap(find.byKey(const ValueKey('upscale-detail-2')));
+    await settle(tester);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('upscale-enhance-summary'))).data, 'Source detail ÷2 · Denoise 100% · Sharpen off');
+    expect(tester.widget<Text>(find.byKey(const ValueKey('upscale-route'))).data, 'shrunk to 160 × 160 first');
+    await tester.ensureVisible(find.byKey(const ValueKey('upscale-detail-full')));
+    await tester.tap(find.byKey(const ValueKey('upscale-detail-full')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('upscale-route')), findsNothing);
     await screenshot(tester, boundary, '25-upscale');
     if (model.isEmpty) {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);

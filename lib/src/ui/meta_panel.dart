@@ -29,6 +29,23 @@ void toast(BuildContext context, String message) {
     );
 }
 
+/// Say that something failed: a message that stays long enough to read,
+/// until tapped, and can be copied whole.
+void failureToast(BuildContext context, String message) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      toastBar(
+        messenger,
+        message,
+        duration: const Duration(seconds: 30),
+        action: SnackBarAction(label: 'Copy', onPressed: () => Clipboard.setData(ClipboardData(text: message))),
+      ),
+    );
+}
+
 /// Copy [text] and say so briefly.
 void copyText(BuildContext context, String text, String what) {
   Clipboard.setData(ClipboardData(text: text));

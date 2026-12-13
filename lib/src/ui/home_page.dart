@@ -75,7 +75,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     state.addListener(_onState);
     _notices = state.notices.listen((message) {
-      if (mounted) toast(context, message);
+      if (!mounted) return;
+      // A failure says why, often at length: it stays to be read or copied.
+      if (message.contains(' failed: ')) {
+        failureToast(context, message);
+      } else {
+        toast(context, message);
+      }
     });
     state.searchText.text = state.query;
     _checkStorage();

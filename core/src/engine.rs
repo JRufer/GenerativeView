@@ -574,6 +574,7 @@ impl Engine {
     /// (strip or copy). Answers at once with a job number; how it goes is
     /// told as `upscale` events with that number.
     fn start_upscale(&self, args: &Value) -> Result<String, String> {
+        use crate::sr::enhance::{Detail, Options};
         let path = std::path::PathBuf::from(str_arg(args, "path")?);
         let info = crate::sr::model_info(str_arg(args, "model")?).ok_or("unknown upscale model")?;
         let factor = args.get("factor").and_then(Value::as_f64).unwrap_or(4.0);
@@ -582,7 +583,16 @@ impl Engine {
         crate::sr::upscaled_size(w, h, factor)?;
         let jxl = args.get("jxl").and_then(Value::as_str).map(|q| crate::jxl::quality(Some(q)));
         let metadata = crate::upscale::Metadata::parse(args.get("metadata").and_then(Value::as_str).unwrap_or("copy")).ok_or("metadata is strip or copy")?;
-        let model_path = crate::sr::model_dir(&self.data_dir).join(info.file);
+        // The steps around the model: how much of its size the picture's
+        // detail is (measured unless said), how strongly the General model
+        // denoises (1 = as published), and how much to sharpen after.
+        let detail = match args.get("detail").and_then(Value::as_str) {
+            Some(text) => Detail::parse(text).ok_or("detail is auto, full, or 2 to 4")?,
+            None => Detail::Auto,
+        };
+        let options = Options { detail, sharpen: args.get("sharpen").and_then(Value::as_f64).unwrap_or(0.0).clamp(0.0, 1.0) as f32 };
+        let denoise = args.get("denoise").and_then(Value::as_f64).unwrap_or(1.0).clamp(0.0, 1.0) as f32;
+        let dir = crate::sr::model_dir(&self.data_dir);
         let job = NEXT_JOB.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         self.upscales.lock().push(job);
         let (sink, jobs) = (self.sink.clone(), self.upscales.clone());
@@ -597,21 +607,21 @@ impl Engine {
                     }
                     sink(event.to_string());
                 };
-                let run = || -> Result<std::path::PathBuf, String> {
-                    let model = crate::sr::Upscaler::load(&model_path)?;
+                let run = || -> Result<(std::path::PathBuf, crate::sr::enhance::Report), String> {
+                    let model = load_enlarger(&dir, info, denoise)?;
                     let picture = crate::jxl::open(Path::new(&path))?;
                     let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
-                    let big = crate::sr::upscale_picture(&model, &picture, factor, &mut |done, total| {
+                    let (big, report) = crate::sr::enhance::enhance(model.as_ref(), &picture, factor, options, &mut |done, total| {
                         if last.elapsed().as_millis() >= 200 || done == total {
                             last = std::time::Instant::now();
                             emit("running", json!({ "done": done, "total": total }));
                         }
                         jobs.lock().contains(&job)
                     })?;
-                    crate::upscale::save_as(&path, &big, metadata, jxl)
+                    Ok((crate::upscale::save_as(&path, &big, metadata, jxl)?, report))
                 };
                 match run() {
-                    Ok(dest) => emit("done", json!({ "path": dest.to_string_lossy() })),
+                    Ok((dest, report)) => emit("done", json!({ "path": dest.to_string_lossy(), "detail": report.detail, "passes": report.passes })),
                     Err(e) if !jobs.lock().contains(&job) => emit("cancelled", json!({ "error": e })),
                     Err(e) => emit("error", json!({ "error": e })),
                 }
@@ -921,21 +931,39 @@ impl Engine {
                 let models: Vec<Value> = crate::sr::MODELS
                     .iter()
                     .map(|m| {
-                        let installed = std::fs::metadata(dir.join(m.file)).map_or(false, |md| md.len() == m.bytes);
-                        json!({ "id": m.id, "name": m.name, "detail": m.detail, "file": m.file, "bytes": m.bytes, "installed": installed })
+                        let here = |f: &crate::sr::ModelFile| std::fs::metadata(dir.join(f.file)).map_or(false, |md| md.len() == f.bytes);
+                        let files: Vec<Value> = m.files.iter().map(|f| json!({ "file": f.file, "bytes": f.bytes, "installed": here(f) })).collect();
+                        json!({
+                            "id": m.id,
+                            "name": m.name,
+                            "detail": m.detail,
+                            "source": m.source,
+                            // The model itself; `files` has what goes with it too.
+                            "file": m.files[0].file,
+                            "bytes": m.files[0].bytes,
+                            "installed": here(&m.files[0]),
+                            "files": files,
+                        })
                     })
                     .collect();
                 Ok(json!({
                     "dir": dir.to_string_lossy(),
-                    "source": crate::sr::SOURCE,
+                    "source": crate::sr::MODELS[0].source,
                     "models": models,
                     // How large an upscale may be, so the panel offers only
                     // sizes that will be made.
                     "max_side": crate::sr::MAX_SIDE,
                     "max_pixels": crate::sr::MAX_PIXELS,
                     "max_factor": crate::sr::MAX_FACTOR,
+                    "max_shrink": crate::sr::enhance::MAX_SHRINK,
                 })
                 .to_string())
+            }
+            "detail_scale" => {
+                // How much of its size a picture's detail is, for the panel
+                // to say before anything runs.
+                let picture = crate::jxl::open(Path::new(str_arg(args, "path")?))?.to_rgb8();
+                Ok(json!({ "detail": crate::sr::enhance::detail_scale(&picture) }).to_string())
             }
             "thumbs_size" => Ok(json!({ "bytes": self.thumbs.disk_size() }).to_string()),
             "thumbs_clear" => {
@@ -1182,4 +1210,20 @@ fn split_path(path: &str) -> Result<(String, String), String> {
     let name = path.file_name().and_then(|n| n.to_str()).ok_or("not a file path")?;
     let dir = path.parent().and_then(|d| d.to_str()).ok_or("not a file path")?;
     Ok((normalize(dir), name.to_string()))
+}
+
+/// The model `info` ready to run: the General model blended with its
+/// weak-denoise sibling when `denoise` is under 1.
+fn load_enlarger(dir: &Path, info: &crate::sr::ModelInfo, denoise: f32) -> Result<Box<dyn crate::sr::enhance::Enlarger>, String> {
+    let model = crate::sr::Upscaler::load(&dir.join(info.files[0].file))?;
+    let weak = info.files.iter().find(|f| f.file == crate::sr::WEAK_DENOISE).map(|f| dir.join(f.file));
+    match weak {
+        Some(weak) if denoise < 0.995 => {
+            if !weak.exists() {
+                return Err("the weak-denoise weights are not downloaded yet".into());
+            }
+            Ok(Box::new(model.blend(&crate::sr::Upscaler::load(&weak)?, denoise)?))
+        }
+        _ => Ok(Box::new(model)),
+    }
 }
