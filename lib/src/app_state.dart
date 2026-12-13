@@ -2485,8 +2485,10 @@ class AppState extends ChangeNotifier {
   /// is shown with the upscales done rather than the remixes.
   ///
   /// [batch], from [openRemixBatch], ties it to the others sent together.
-  void collectRemix(MediaItem original, RemixTicket ticket, {String label = 'remix', String? batch}) =>
-      _collectRemix(original.path, original.name, ticket, label: label, batch: batch);
+  /// [onSaved], when given, is run once something [ticket] brought back
+  /// has been saved: a hires fix remembers its size by it.
+  void collectRemix(MediaItem original, RemixTicket ticket, {String label = 'remix', String? batch, void Function()? onSaved}) =>
+      _collectRemix(original.path, original.name, ticket, label: label, batch: batch, onSaved: onSaved);
 
   /// [collectRemix] for a picture known only by its [path] and [name]: one
   /// queued before the app was last closed.
@@ -2549,6 +2551,7 @@ class AppState extends ChangeNotifier {
     _PendingRemix? resumed,
     String label = 'remix',
     String? batch,
+    void Function()? onSaved,
   }) {
     final results = ticket.results;
     final record = resumed ??
@@ -2627,6 +2630,7 @@ class AppState extends ChangeNotifier {
         // An upscale, finished on the server: done with the upscales.
         list.removeAt(at);
         upscaled.value = [...upscaled.value, ...saved];
+        onSaved?.call();
       } else {
         list[at] = list[at].finished(saved);
       }
@@ -2968,6 +2972,25 @@ class AppState extends ChangeNotifier {
     return (j['detail'] as num?)?.toInt() ?? 1;
   }
 
+  /// The size the upscale panel starts at: that of the last upscale made
+  /// here that finished, else the default size set in Settings.
+  double get lastUpscaleSize => prefNumber('pref_upscale_last', prefNumber('pref_upscale_size', 2));
+
+  /// The size the hires fix starts at: that of the last hires fix that
+  /// came back; null before there has been one.
+  double? get lastHiresScale {
+    final v = prefNumber('pref_hires_last', 0);
+    return v > 0 ? v : null;
+  }
+
+  void rememberUpscaleSize(double factor) {
+    if (prefNumber('pref_upscale_last', 0) != factor) setPref('pref_upscale_last', factor);
+  }
+
+  void rememberHiresScale(double scale) {
+    if (prefNumber('pref_hires_last', 0) != scale) setPref('pref_hires_last', scale);
+  }
+
   /// The steps around the model for every upscale made here, as last set
   /// in the upscale panel: how much of its size a picture's detail is
   /// taken to be (auto, full, or shrunk 2 to 4 times first), how strongly
@@ -3143,6 +3166,8 @@ class AppState extends ChangeNotifier {
           // What comes back is the upscale that goes in the collection.
           unawaited(_runUpscaleThen(then.$1, path, then.$2, then.$3, discard: true));
         } else if (path.isNotEmpty) {
+          // The size the panel starts at next time.
+          rememberUpscaleSize(current.factor);
           if (prefFlag('pref_saved_note', true)) {
             // What the detail check did, when it did anything.
             final shrunk = (e['detail'] as num?)?.toInt() ?? 1;
