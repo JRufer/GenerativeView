@@ -26,6 +26,14 @@ The hires fix in tiles and the face and hand detail pass send ordinary
 image to image jobs (one per tile or region) and are put back together on
 the device, so they reach every server the same way.
 
+On ComfyUI and InvokeAI the hires fix is done wholly on the server unless
+Tiles is chosen (`lib/src/core/server_upscale.dart`, tested in
+`test/server_upscale_test.dart`): the original is uploaded, and the server
+upscales it with its own upscale model (RealESRGAN_x4plus first), sharpens
+it, fits it to size, encodes it in tiles, redraws it whole in one pass with
+the picture's own model and LoRAs, and decodes it in tiles, as InvokeAI's
+Upscale tab does. Forge keeps the on-device upscale.
+
 **Adding a feature:** add a `Feature` to the `features` list. It then runs
 on every server and every picture. If a combination truly cannot work, add it
 to `notApplicable` with the reason, so the gap is written down rather than
@@ -69,6 +77,10 @@ Krea 2 picture, and a Forge picture:
 - [ ] Image to image at a few strengths
 - [ ] Mask painted, then traced, only that area redrawn
 - [ ] Hires fix (upscale, then refine on ComfyUI) at the same size, 1.5× and 2×
+- [ ] Hires fix done on the server (Auto), on InvokeAI and on ComfyUI, at 2×
+      and 4×: the server's upscale model listed and picked, the picture's own
+      model and LoRAs used, and the next upscale panel starting at that size
+- [ ] Hires fix with Tiles chosen still upscales here and sends tiles
 - [ ] Close the app mid-render: the remix is picked up on reopening
 - [ ] Android: screen locked while waiting; notification when done
 - [ ] Status button: running, then done; tapping done opens Remixes with the

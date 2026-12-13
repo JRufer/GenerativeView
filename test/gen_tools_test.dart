@@ -581,7 +581,14 @@ void main() {
       expect(find.byKey(const ValueKey('upscale-detail-needs-server'), skipOffstage: false), findsNothing);
       await tap(tester, find.byKey(const ValueKey('hires-scale-3')));
       expect(find.byKey(const ValueKey('tiles-section')), findsOneWidget);
+      // On ComfyUI the server upscales and redraws it whole unless Tiles is
+      // chosen, and then which upscale model it uses is offered.
+      expect(tester.widget<Text>(find.byKey(const ValueKey('tiles-caption'))).data, startsWith('The server upscales the original'));
+      expect(find.byKey(const ValueKey('hires-upscaler'), skipOffstage: false), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('tiles-mode')));
+      await tap(tester, find.descendant(of: find.byKey(const ValueKey('tiles-mode')), matching: find.text('Tiles')));
       expect(tester.widget<Text>(find.byKey(const ValueKey('tiles-caption'))).data, startsWith('16 tiles'));
+      expect(find.byKey(const ValueKey('hires-upscaler'), skipOffstage: false), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('tiles-section')));
       await shot(tester, 'gen-tiles-$name');
       await tap(tester, find.byKey(const ValueKey('detail-faces')));

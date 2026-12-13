@@ -379,6 +379,7 @@ class TilesSection extends StatelessWidget {
     this.aspect = 1,
     this.enabled = true,
     this.wholeAllowed = true,
+    this.serverSide = false,
   });
   final TileMode mode;
   final int tile;
@@ -396,9 +397,14 @@ class TilesSection extends StatelessWidget {
   /// not on offer, and a choice of it shows (and is sent) as Tiles.
   final bool wholeAllowed;
 
+  /// The server can upscale and redraw the picture whole itself (ComfyUI,
+  /// InvokeAI): Auto and Whole both do that, and only Tiles upscales here
+  /// and sends it in pieces.
+  final bool serverSide;
+
   @override
   Widget build(BuildContext context) {
-    final tiled = usesTiles(mode, width, height);
+    final tiled = serverSide ? mode == TileMode.tiles : usesTiles(mode, width, height);
     final shown = !wholeAllowed && mode == TileMode.whole ? TileMode.tiles : mode;
     final tiles = tiled ? planTiles(width, height, tile: tile, overlap: overlap) : const <Rect>[];
     final caption = tiled
@@ -406,6 +412,10 @@ class TilesSection extends StatelessWidget {
               'The server only ever draws one tile at a time, so any size fits. '
               '${wholeAllowed ? '' : 'Past $hiresMaxSide px on a side a picture only goes in tiles. '}'
               'Keep the app open until they are all back.'
+        : serverSide
+        ? 'The server upscales the original and redraws it whole at $width × $height in one pass, '
+              'encoding and decoding it in tiles to save memory. Tiles upscales here and sends it in pieces instead, '
+              'for a server short of memory.'
         : mode == TileMode.auto
         ? 'Sent whole at $width × $height. Pictures over $autoTileAbove px on a side go in tiles.'
         : 'Sent whole at $width × $height.';
@@ -419,7 +429,11 @@ class TilesSection extends StatelessWidget {
             key: const ValueKey<String>('tiles-mode'),
             showSelectedIcon: false,
             segments: [
-              const ButtonSegment(value: TileMode.auto, label: Text('Auto'), tooltip: 'Tiles only when the picture is large'),
+              ButtonSegment(
+                value: TileMode.auto,
+                label: const Text('Auto'),
+                tooltip: serverSide ? 'Upscaled and redrawn whole on the server' : 'Tiles only when the picture is large',
+              ),
               const ButtonSegment(value: TileMode.tiles, icon: Icon(Icons.grid_on, size: 16), label: Text('Tiles')),
               ButtonSegment(
                 value: TileMode.whole,

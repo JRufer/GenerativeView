@@ -84,8 +84,11 @@ class _UpscalePanelState extends State<UpscalePanel> {
   /// How much bigger the upscale here is; null when the pictures are
   /// already as large as one can be.
   late double? _factor = () {
-    final wanted = widget.state.prefNumber('pref_upscale_size', 2);
-    return _factors.contains(wanted) ? wanted : (_factors.isEmpty ? null : _factors.last);
+    // The size of the last upscale that finished, where these allow it.
+    final wanted = widget.state.lastUpscaleSize;
+    if (_factors.contains(wanted)) return wanted;
+    final below = [for (final f in _factors) if (f <= wanted) f];
+    return below.isNotEmpty ? below.last : (_factors.isEmpty ? null : _factors.first);
   }();
   late bool _keepMetadata = widget.state.prefFlag('pref_keep_metadata', true);
   bool _busy = false;
@@ -144,12 +147,41 @@ class _UpscalePanelState extends State<UpscalePanel> {
   /// The server that refines, of those set up.
   String? _server;
 
-  /// How much the server redraws: low, so the picture stays itself.
-  double _hiresStrength = hiresDefaultStrength;
+  /// How much the server redraws: low, so the picture stays itself. Until
+  /// set, lower when the server upscales and redraws the picture whole.
+  double? _strengthSet;
+  double get _hiresStrength => _strengthSet ?? (_serverSide ? serverHiresStrength : hiresDefaultStrength);
+
+  /// A hires fix done wholly on the server (see [ServerUpscale]): on
+  /// ComfyUI and InvokeAI unless tiles were chosen, when it is made larger.
+  bool get _serverSide =>
+      _refine && _server != null && serverUpscaleKinds.contains(_server) && _tileMode != TileMode.tiles && _hiresScale > 1;
+
+  /// The server's upscale model to use, by name; empty for the best it has.
+  late String _upscaler = widget.state.prefText('pref_server_upscaler', '');
+
+  /// The upscale models each server has, once asked; null while asking or
+  /// when it could not say.
+  final Map<String, List<String>?> _upscalers = {};
+
+  void _askUpscalers(String? server) {
+    if (server == null || !serverUpscaleKinds.contains(server) || _upscalers.containsKey(server)) return;
+    _upscalers[server] = null;
+    serverUpscaleModels(server, widget.state.backendUrls[server] ?? '').then((names) {
+      if (mounted) setState(() => _upscalers[server] = names);
+    }, onError: (Object _) {});
+  }
 
   /// How much bigger the refined picture is than the original; 1 sends it
   /// at its own size, with no upscale here.
-  late double _hiresScale = defaultHiresScale(widget.items, _hiresScales);
+  late double _hiresScale = () {
+    // The size of the last hires fix that came back, where these allow it.
+    final last = widget.state.lastHiresScale;
+    if (last == null) return defaultHiresScale(widget.items, _hiresScales);
+    if (_hiresScales.contains(last)) return last;
+    final below = [for (final f in _hiresScales) if (f <= last) f];
+    return below.isNotEmpty ? below.last : _hiresScales.first;
+  }();
 
   /// A hires fix in tiles: when, how big, and how much each shares.
   TileMode _tileMode = TileMode.auto;
@@ -238,6 +270,7 @@ class _UpscalePanelState extends State<UpscalePanel> {
     if (prefs.upscaleDetail != _sourceDetail) prefs.setPref('pref_upscale_detail', _sourceDetail);
     if (prefs.upscaleDenoise != _denoise) prefs.setPref('pref_upscale_denoise', _denoise.round());
     if (prefs.upscaleSharpen != _sharpen) prefs.setPref('pref_upscale_sharpen', _sharpen.round());
+    if (_serverSide && prefs.prefText('pref_server_upscaler', '') != _upscaler) prefs.setPref('pref_server_upscaler', _upscaler);
     if (model != null) {
       if (prefs.prefText('pref_upscale_model', '') != model.id) prefs.setPref('pref_upscale_model', model.id);
       var ready = widget.state.upscaleFilesNeeded(model).isEmpty;
@@ -287,7 +320,10 @@ class _UpscalePanelState extends State<UpscalePanel> {
         // here. Otherwise the upscale here is made at the size the server
         // redraws at, so what is sent is the model's detail, not a
         // stretched picture.
-        model: _hiresScale <= 1 ? null : model!.id,
+        // Done wholly on the server, nothing is made here either.
+        model: _hiresScale <= 1 || _serverSide ? null : model!.id,
+        onServer: _serverSide,
+        upscaler: _serverSide ? _upscaler : '',
         factor: _hiresScale,
         keepMetadata: _keepMetadata,
         strength: _hiresStrength,
@@ -340,13 +376,13 @@ class _UpscalePanelState extends State<UpscalePanel> {
   bool get _canStart {
     if (_busy) return false;
     if (_detailOnly) return _server != null;
-    if (_refine && _server != null) return _hiresScale <= 1 || _chosen != null;
+    if (_refine && _server != null) return _hiresScale <= 1 || _serverSide || _chosen != null;
     return _chosen != null && _factor != null;
   }
 
   /// Whether a model is used at all: not by a hires fix at the picture's
   /// own size.
-  bool get _usesModel => !(_refine && _server != null && _hiresScale <= 1);
+  bool get _usesModel => !(_refine && _server != null && (_hiresScale <= 1 || _serverSide));
 
   Future<void> _setUpServer() async {
     await openBackendSettings(context, widget.state);
@@ -374,10 +410,12 @@ class _UpscalePanelState extends State<UpscalePanel> {
           Text(
             _detailOnly
                 ? 'Faces and hands are found on this device, each redrawn up close on a server, and put back. The rest of the picture is not touched.'
+                : _serverSide
+                ? 'The original goes to ${backendNames[_server]}, which upscales it and redraws it whole with the model and LoRAs it was made with.'
                 : 'Upscaled on this device; nothing is uploaded unless you refine on a server.',
             style: const TextStyle(fontSize: 12.5, color: Palette.muted, height: 1.4),
           ),
-          if (!_detailOnly) ...[
+          if (!_detailOnly && !_serverSide) ...[
           const PanelHeading('Model'),
           RadioGroup<String>(
             groupValue: _model,
@@ -499,7 +537,7 @@ class _UpscalePanelState extends State<UpscalePanel> {
                 style: const TextStyle(fontSize: 12, color: Palette.faint),
               ),
             ),
-          if (refine && !ownSize && math.max(w, h) > hiresLargeSide && !usesTiles(_tileMode, w, h))
+          if (refine && !ownSize && math.max(w, h) > hiresLargeSide && (_serverSide || !usesTiles(_tileMode, w, h)))
             const Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text(
@@ -608,6 +646,12 @@ class _UpscalePanelState extends State<UpscalePanel> {
                               'nothing upscaled here, and saved beside its original as name_hires1, in ${AppState.upscaleCollection}'
                         : 'Sent to ${backendNames[_server]} at its own size, nothing upscaled here, and saved as '
                               '${_stem(item.name)}_hires1, in ${AppState.upscaleCollection}')
+                  : _serverSide
+                  ? (many
+                        ? '${widget.items.length} pictures, one after another: each upscaled and redrawn whole on ${backendNames[_server]}, '
+                              'and saved beside its original as name_hires1, in ${AppState.upscaleCollection}'
+                        : 'Upscaled to ${scaleText(_hiresScale)}x and redrawn whole on ${backendNames[_server]}, nothing made here, '
+                              'and saved as ${_stem(item.name)}_hires1, in ${AppState.upscaleCollection}')
                   : refine
                   ? (many
                         ? '${widget.items.length} pictures, one after another: each upscaled here (not kept), '
@@ -677,7 +721,7 @@ class _UpscalePanelState extends State<UpscalePanel> {
               ? (refine ? 'Upscale, refine and fix' : 'Upscale and fix')
               : ownSize
               ? (many ? 'Refine ${widget.items.length}' : 'Refine')
-              : _chosen != null && widget.state.upscaleFilesNeeded(_chosen!, extras: _denoise < 99.5).isNotEmpty
+              : _usesModel && _chosen != null && widget.state.upscaleFilesNeeded(_chosen!, extras: _denoise < 99.5).isNotEmpty
               ? (refine ? 'Download, upscale and refine' : 'Download and upscale')
               : refine
               ? (many ? 'Upscale and refine ${widget.items.length}' : 'Upscale and refine')
@@ -807,6 +851,46 @@ class _UpscalePanelState extends State<UpscalePanel> {
     );
   }
 
+  /// Which of the server's upscale models enlarges the picture before it is
+  /// redrawn: the best it has unless one is picked.
+  Widget _upscalerRow() {
+    final server = _server!;
+    _askUpscalers(server);
+    final names = _upscalers[server];
+    final best = names == null ? null : pickUpscaler(names);
+    final shown = names == null ? null : pickUpscaler(names, _upscaler);
+    return Column(
+      key: const ValueKey<String>('hires-upscaler'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Upscale model on the server', style: TextStyle(fontSize: 13)),
+        const SizedBox(height: 8),
+        if (names == null || names.isEmpty)
+          Text(
+            names == null
+                ? 'The best ${backendNames[server]} has: RealESRGAN_x4plus where it is installed.'
+                : '${backendNames[server]} has no upscale model. Install RealESRGAN_x4plus there, or choose Tiles to upscale on this device.',
+            key: const ValueKey<String>('hires-upscaler-note'),
+            style: const TextStyle(fontSize: 12, color: Palette.muted, height: 1.35),
+          )
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final n in names)
+                ChoiceChipButton(
+                  key: ValueKey<String>('hires-upscaler-$n'),
+                  label: n == best && _upscaler.isEmpty ? '$n (best)' : n,
+                  selected: n == shown,
+                  onTap: _busy ? null : () => setState(() => _upscaler = n),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
   /// The switch for hires fix, and when it is on, the server and how much
   /// it redraws.
   Widget _refineSection(BuildContext context) {
@@ -867,26 +951,32 @@ class _UpscalePanelState extends State<UpscalePanel> {
               max: hiresMaxStrength,
               divisions: ((hiresMaxStrength - hiresMinStrength) / 0.05).round(),
               label: _hiresStrength.toStringAsFixed(2),
-              onChanged: _busy ? null : (v) => setState(() => _hiresStrength = v),
+              onChanged: _busy ? null : (v) => setState(() => _strengthSet = v),
             ),
           ),
           const Text(
             'Around 0.3 adds detail; higher starts to change faces and shapes.',
             style: TextStyle(fontSize: 11.5, color: Palette.faint, height: 1.35),
           ),
+          if (_serverSide) ...[
+            const SizedBox(height: 14),
+            _upscalerRow(),
+          ],
           if (_hiresScale > 1) ...[
             const SizedBox(height: 14),
             Builder(
               builder: (context) {
                 final item = widget.items.first;
                 final (w, h) = hiresSize(item.width, item.height, _hiresScale);
+                final onServer = serverUpscaleKinds.contains(_server);
                 return TilesSection(
                   mode: _tileMode,
                   tile: _tile,
                   overlap: _overlap,
                   width: w,
                   height: h,
-                  wholeAllowed: !tooLargeWhole(w, h),
+                  serverSide: onServer,
+                  wholeAllowed: onServer || !tooLargeWhole(w, h),
                   path: widget.items.length == 1 ? item.path : null,
                   aspect: item.width > 0 && item.height > 0 ? item.width / item.height : 1,
                   enabled: !_busy,
@@ -1012,6 +1102,10 @@ double defaultHiresScale(List<MediaItem> items, List<double> scales) {
 
 /// Denoising strength for a hires fix: where it starts, and how far it goes.
 const double hiresDefaultStrength = 0.35;
+
+/// Where the strength starts for a hires fix done wholly on the server:
+/// one pass over the whole picture needs less, as InvokeAI's Upscale tab.
+const double serverHiresStrength = 0.25;
 const double hiresMinStrength = 0.1;
 const double hiresMaxStrength = 0.7;
 
@@ -1054,6 +1148,8 @@ class ServerUpscalePlan {
     this.overlap = defaultTileOverlap,
     this.detail,
     this.skip = const [],
+    this.onServer = false,
+    this.upscaler = '',
   });
 
   final List<MediaItem> items;
@@ -1083,6 +1179,13 @@ class ServerUpscalePlan {
   final DetailPass? detail;
   final List<DetailRegion> skip;
 
+  /// A hires fix done wholly on the server: the original goes up as it is
+  /// and the server upscales it with [upscaler] (its own name for the
+  /// model, empty for the best it has), then redraws it whole. Nothing is
+  /// upscaled here, so [model] is null.
+  final bool onServer;
+  final String upscaler;
+
   Map<String, Object?> toJson() => {
     'items': [for (final i in items) mediaItemJson(i)],
     'server': server,
@@ -1096,6 +1199,8 @@ class ServerUpscalePlan {
     'tile': tile,
     'overlap': overlap,
     'detail': detail == null ? null : detailPassJson(detail!),
+    'on_server': onServer,
+    'upscaler': upscaler,
     'skip': [
       for (final r in skip)
         {'kind': r.kind.name, 'box': [r.box.left, r.box.top, r.box.right, r.box.bottom], 'score': r.score},
@@ -1122,6 +1227,8 @@ class ServerUpscalePlan {
       tile: j['tile'] is num ? whole(j['tile']) : defaultTileSize,
       overlap: j['overlap'] is num ? whole(j['overlap']) : defaultTileOverlap,
       detail: detail is Map<String, dynamic> ? detailPassFromJson(detail) : null,
+      onServer: j['on_server'] == true,
+      upscaler: j['upscaler'] as String? ?? '',
       skip: [
         for (final r in (j['skip'] as List? ?? const []))
           if (r is Map<String, dynamic> && r['box'] is List && (r['box'] as List).length == 4)
@@ -1152,8 +1259,12 @@ Future<void> startServerUpscale(AppState state, ServerUpscalePlan plan) async {
   if (plan.refine) {
     then = (original, upscaled) => refineUpscale(state, original, upscaled,
         kind: server, strength: plan.strength, scale: plan.scale, tiles: plan.tiles, tile: plan.tile, overlap: plan.overlap,
-        detail: plan.detail, skip: skip);
-    label = model == null ? 'refining on $name' : 'then refined on $name';
+        detail: plan.detail, skip: skip, onServer: plan.onServer, upscaler: plan.upscaler);
+    label = plan.onServer && plan.scale > 1
+        ? 'upscaling and refining on $name'
+        : model == null
+        ? 'refining on $name'
+        : 'then refined on $name';
   } else {
     final pass = plan.detail ?? const DetailPass();
     then = (original, path) => runDetailOn(state, original, path, kind: server, pass: pass, skip: skip);
@@ -1177,7 +1288,9 @@ class HiresNotSent implements Exception {
 /// Hires fix, the second half: send [upscaled] (the upscale of [original]
 /// made here) to the server [kind] as image to image, with [original]'s own
 /// prompt, settings and seed, at [scale] times [original]'s size and
-/// [strength]. What comes back is saved beside [original] as
+/// [strength]. With [onServer], [upscaled] is [original] itself and the
+/// server upscales it (with [upscaler], or the best it has) before redrawing
+/// it whole (see [ServerUpscale]). What comes back is saved beside [original] as
 /// `name_hires1.png` and put in the upscale collection. [upscaled] has been
 /// read by the time this answers, so the caller may delete it.
 /// Answers with a line to show; throws [HiresNotSent] (or the server's own
@@ -1194,6 +1307,8 @@ Future<String?> refineUpscale(
   int overlap = defaultTileOverlap,
   DetailPass? detail,
   List<DetailRegion> skip = const [],
+  bool onServer = false,
+  String upscaler = '',
 }) async {
   final name = backendNames[kind] ?? kind;
   // Faces and hands redrawn on what comes back, when asked for.
@@ -1220,17 +1335,26 @@ Future<String?> refineUpscale(
   if (w <= 0 || h <= 0) (w, h) = recipeSize(info);
   if (w <= 0 || h <= 0) throw HiresNotSent('not refined: its size is not known');
   final (width, height) = hiresSize(w, h, scale);
-  if (usesTiles(tiles, width, height)) {
+  // Upscaled and redrawn whole by the server itself.
+  final serverSide = onServer && scale > 1 && serverUpscaleKinds.contains(kind);
+  if (!serverSide && usesTiles(tiles, width, height)) {
     final ticket = await _refineInTiles(state, original, upscaled, info,
         kind: kind, base: base, strength: strength, width: width, height: height, tile: tile, overlap: overlap);
-    state.collectRemix(original, fixed(ticket, info), label: 'hires');
+    state.collectRemix(original, fixed(ticket, info), label: 'hires', onSaved: () => state.rememberHiresScale(scale));
     return 'Hires fix of ${original.name} at $width × $height: ${ticket.message}';
   }
   final ImageInput init;
   try {
-    init = await prepareImageInput(path: upscaled, width: width, height: height, strength: strength, ops: const []);
+    if (serverSide) {
+      // The original at its own size, as a PNG whatever it was saved as:
+      // the server enlarges it.
+      final own = await prepareImageInput(path: upscaled, width: w, height: h, strength: strength, ops: const []);
+      init = ImageInput(image: own.image, strength: strength, upscale: ServerUpscale(model: upscaler, scale: width / w));
+    } else {
+      init = await prepareImageInput(path: upscaled, width: width, height: height, strength: strength, ops: const []);
+    }
   } catch (e) {
-    throw HiresNotSent('not refined: could not read the upscale ($e)');
+    throw HiresNotSent('not refined: could not read the ${serverSide ? 'picture' : 'upscale'} ($e)');
   }
   final seed = int.tryParse(info.seed.trim());
   final RemixTicket ticket;
@@ -1253,7 +1377,7 @@ Future<String?> refineUpscale(
   } catch (e) {
     throw HiresNotSent('$name did not take the refine: $e');
   }
-  state.collectRemix(original, fixed(ticket, info), label: 'hires');
+  state.collectRemix(original, fixed(ticket, info), label: 'hires', onSaved: () => state.rememberHiresScale(scale));
   // What the server was given, model stand-ins and LoRAs left out included.
   return 'Hires fix of ${original.name} at $width × $height: ${ticket.message}';
 }

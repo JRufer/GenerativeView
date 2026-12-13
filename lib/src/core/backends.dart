@@ -27,6 +27,9 @@ import 'lora_edits.dart';
 import 'models.dart';
 import 'negative_edits.dart';
 import 'recipe_graphs.dart';
+import 'server_upscale.dart';
+
+export 'server_upscale.dart' show ServerUpscale, pickUpscaler, serverUpscaleKinds;
 
 /// What to make: the picture's recipe with the user's changes.
 class Remix {
@@ -106,10 +109,17 @@ class Remix {
 /// The picture a remix starts from, for image to image: the picture itself,
 /// how much of it to redraw, and where.
 class ImageInput {
-  ImageInput({required this.image, required this.strength, this.mask, this.keepMask});
+  ImageInput({required this.image, required this.strength, this.mask, this.keepMask, this.upscale});
 
-  /// The picture as a PNG, already at the remix's width and height.
+  /// The picture as a PNG, already at the remix's width and height; with
+  /// [upscale], at its own size, for the server to enlarge.
   final Uint8List image;
+
+  /// For a hires fix done wholly on the server: the server enlarges [image]
+  /// to the remix's size itself before redrawing it (see
+  /// [invokeServerUpscale], [comfyServerUpscale]). Only ComfyUI and
+  /// InvokeAI do this; no mask goes with it.
+  final ServerUpscale? upscale;
 
   /// How much is redrawn, from 0 (nothing) to 1 (all of it, as though from
   /// noise): the denoising strength.
@@ -446,6 +456,28 @@ Future<RemixTicket> sendRemix(String kind, String base, Remix remix) async {
   }
 }
 
+/// The upscale models the server [kind] at [base] has, by name: what a
+/// hires fix done on the server can enlarge with. None for Forge.
+Future<List<String>> serverUpscaleModels(String kind, String base) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+  try {
+    switch (kind) {
+      case 'comfyui':
+        return ComfyModels.options(await _get(client, '$base/object_info/UpscaleModelLoader'), 'UpscaleModelLoader', 'model_name');
+      case 'invokeai':
+        final reply = await _get(client, '$base/api/v2/models/?model_type=spandrel_image_to_image');
+        return [
+          for (final m in (reply['models'] as List? ?? const []))
+            if (m is Map && '${m['name'] ?? ''}'.isNotEmpty) '${m['name']}',
+        ];
+      default:
+        return const [];
+    }
+  } finally {
+    client.close(force: true);
+  }
+}
+
 /// Check that a backend answers at [base]: a short description of what is
 /// there.
 Future<String> probeBackend(String kind, String base) async {
@@ -686,6 +718,19 @@ Future<RemixTicket> _comfy(HttpClient client, String base, Remix remix) async {
       mask = await _comfyUpload(client, base, init.mask!, 'generativeview_${stamp}_mask.png');
     }
   }
+  // A hires fix done on the server: the upscale model it enlarges with.
+  String? upscaler;
+  if (init?.upscale case final up?) {
+    final listed = ComfyModels.options(await _get(client, '$base/object_info/UpscaleModelLoader'), 'UpscaleModelLoader', 'model_name');
+    upscaler = pickUpscaler(listed, up.model);
+    if (upscaler == null) {
+      throw BackendException(
+        'ComfyUI has no upscale model to enlarge with. Put one such as '
+        'RealESRGAN_x4plus.pth in its models/upscale_models folder, or choose '
+        'Tiles to upscale on this device.',
+      );
+    }
+  }
   ComfyModels? installed;
   final standIn = <String>[];
   if (raw == null) {
@@ -762,6 +807,9 @@ Future<RemixTicket> _comfy(HttpClient client, String base, Remix remix) async {
       unused = recipe.negative.trim().isNotEmpty && graph.values.any((n) => n is Map && n['class_type'] == 'ConditioningZeroOut');
     }
     if (init != null) comfyImageToImage(graph, image: image!, mask: mask, strength: init.strength);
+    if (init?.upscale case final up?) {
+      comfyServerUpscale(graph, image: image!, model: upscaler!, scale: up.scale, width: remix.width, height: remix.height);
+    }
     final reply = await _post(client, '$base/prompt', {
       'prompt': graph,
       'client_id': 'generativeview',
@@ -771,7 +819,7 @@ Future<RemixTicket> _comfy(HttpClient client, String base, Remix remix) async {
   final done = StreamController<String>();
   final stop = _Stop();
   return RemixTicket(
-    'Queued ${_count(remix.count)} in ComfyUI${_mode(remix)}${_built(raw == null, skipped, instead: standIn.firstOrNull, of: remix.info.model)}${_unused(unused)}',
+    'Queued ${_count(remix.count)} in ComfyUI${_mode(remix, upscaler: upscaler ?? '')}${_built(raw == null, skipped, instead: standIn.firstOrNull, of: remix.info.model)}${_unused(unused)}',
     remix.count,
     _comfyResults(base, ids, done, stop),
     kind: 'comfyui',
@@ -783,9 +831,12 @@ Future<RemixTicket> _comfy(HttpClient client, String base, Remix remix) async {
 }
 
 /// What to add to the "queued" line for image to image.
-String _mode(Remix remix) {
+String _mode(Remix remix, {String upscaler = ''}) {
   final init = remix.init;
   if (init == null) return '';
+  if (init.upscale != null) {
+    return ', upscaled on the server${upscaler.isEmpty ? '' : ' with $upscaler'} and redrawn whole at strength ${init.strength.toStringAsFixed(2)}';
+  }
   final what = init.masked ? 'the painted area redrawn' : 'image to image';
   return ', $what at strength ${init.strength.toStringAsFixed(2)}';
 }
@@ -1059,6 +1110,23 @@ Future<RemixTicket> _invoke(HttpClient client, String base, Remix remix) async {
       encoders = await some('qwen3_vl_encoder');
     }
   }
+  // A hires fix done on the server: the upscale model it enlarges with.
+  InvokeModel? upscaler;
+  if (init?.upscale case final up?) {
+    final listed = [
+      for (final m in ((await _get(client, '$base/api/v2/models/?model_type=spandrel_image_to_image'))['models'] as List? ?? const []))
+        if (m is Map<String, dynamic>) InvokeModel.fromJson(m),
+    ];
+    final name = pickUpscaler([for (final m in listed) m.name], up.model);
+    upscaler = listed.where((m) => m.name == name).firstOrNull;
+    if (upscaler == null) {
+      throw BackendException(
+        'InvokeAI has no upscale model to enlarge with. Install one such as '
+        'RealESRGAN_x4plus from its Model Manager (Starter Models), or choose '
+        'Tiles to upscale on this device.',
+      );
+    }
+  }
   GraphInit? start;
   if (init != null) {
     start = GraphInit(
@@ -1110,6 +1178,16 @@ Future<RemixTicket> _invoke(HttpClient client, String base, Remix remix) async {
       // Krea 2 with CFG off is built without a negative prompt.
       unused = recipe.negative.trim().isNotEmpty && !_invokeHasNegative(graph);
     }
+    if (init?.upscale case final up?) {
+      invokeServerUpscale(
+        graph,
+        image: start!.image,
+        model: upscaler!.identifier,
+        scale: up.scale,
+        width: remix.width,
+        height: remix.height,
+      );
+    }
     final reply = await _post(client, '$base/api/v1/queue/default/enqueue_batch', {
       'batch': {'graph': graph, 'runs': 1},
       'prepend': false,
@@ -1124,7 +1202,7 @@ Future<RemixTicket> _invoke(HttpClient client, String base, Remix remix) async {
   final done = StreamController<String>();
   final stop = _Stop();
   return RemixTicket(
-    'Queued ${_count(remix.count)} in InvokeAI${_mode(remix)}${_built(raw == null, skipped, instead: standIn.firstOrNull, of: remix.info.model)}${_unused(unused)}',
+    'Queued ${_count(remix.count)} in InvokeAI${_mode(remix, upscaler: upscaler?.name ?? '')}${_built(raw == null, skipped, instead: standIn.firstOrNull, of: remix.info.model)}${_unused(unused)}',
     remix.count,
     kind: 'invokeai',
     base: base,
