@@ -258,6 +258,60 @@ void main() {
     expect(images.first.extension, 'png');
   });
 
+  test('ComfyUI: a video a Video Combine node saved is fetched as a video', () async {
+    final mp4 = Uint8List.fromList([0, 0, 0, 0x20, ...ascii.encode('ftypisom'), ...List.filled(20, 0)]);
+    final (server, base) = await serve((request) async {
+      final path = request.uri.path;
+      if (path == '/prompt') {
+        json(request, {'prompt_id': 'v'});
+      } else if (path.startsWith('/history/')) {
+        json(request, {
+          'v': {
+            'status': {'status_str': 'success', 'completed': true},
+            'outputs': {
+              '12': {
+                'gifs': [
+                  {'filename': 'clip_00001.mp4', 'subfolder': '', 'type': 'output', 'format': 'video/h264-mp4'},
+                ],
+              },
+            },
+          },
+        });
+      } else if (path == '/view') {
+        expect(request.uri.queryParameters['filename'], 'clip_00001.mp4');
+        request.response.add(mp4);
+      } else {
+        request.response.statusCode = 404;
+      }
+    });
+    addTearDown(() => server.close(force: true));
+    final graph = jsonEncode({
+      '3': {'class_type': 'KSampler', 'inputs': {'seed': 1, 'steps': 20}},
+      '6': {'class_type': 'CLIPTextEncode', 'inputs': {'text': 'a red fox'}},
+      '12': {'class_type': 'VHS_VideoCombine', 'inputs': {'filename_prefix': 'clip'}},
+    });
+    final ticket = await sendRemix(
+      'comfyui',
+      base,
+      remix(info(source: 'comfyui', raw: [['prompt', graph]])),
+    );
+    final images = await ticket.results.toList();
+    expect(images, hasLength(1));
+    expect(images.single.extension, 'mp4');
+    expect(images.single.isVideo, isTrue);
+  });
+
+  test('video types are told apart by their bytes and name', () {
+    final ftyp = [0, 0, 0, 0x20, ...ascii.encode('ftyp')];
+    expect(imageExtension([...ftyp, ...ascii.encode('isom'), 0, 0]), 'mp4');
+    expect(imageExtension([...ftyp, ...ascii.encode('qt  '), 0, 0]), 'mov');
+    expect(imageExtension([0x1A, 0x45, 0xDF, 0xA3, 0, 0]), 'webm');
+    expect(imageExtension([0x1A, 0x45, 0xDF, 0xA3, 0, 0], name: 'x.mkv'), 'mkv');
+    expect(imageExtension(ascii.encode('GIF89a')), 'gif');
+    // A picture's bytes win over its name.
+    expect(imageExtension(tinyPng(), name: 'x.mp4'), 'png');
+  });
+
   test('ComfyUI: a failed run is reported', () async {
     final (server, base) = await serve((request) async {
       if (request.uri.path == '/prompt') {
@@ -334,6 +388,54 @@ void main() {
     final images = await ticket.results.toList();
     expect(images, hasLength(1), reason: 'intermediate pictures are not kept');
     expect(images.single.bytes[28], 5);
+  });
+
+  test('InvokeAI: a video a video workflow made is fetched as a video', () async {
+    final mp4 = Uint8List.fromList([0, 0, 0, 0x20, ...ascii.encode('ftypisom'), ...List.filled(20, 0)]);
+    final (server, base) = await serve((request) async {
+      final path = Uri.decodeFull(request.uri.path);
+      if (path.endsWith('/enqueue_batch')) {
+        json(request, {
+          'batch': {'batch_id': 'b1'},
+          'item_ids': [42],
+        });
+      } else if (path == '/api/v1/queue/default/i/42') {
+        json(request, {
+          'item_id': 42,
+          'status': 'completed',
+          'session': {
+            'results': {
+              'l2v_mid': {'type': 'video_output', 'video': {'video_name': 'stage1.mp4'}},
+              'l2v': {'type': 'video_output', 'video': {'video_name': 'clip.mp4'}},
+            },
+          },
+        });
+      } else if (path == '/api/v1/videos/i/stage1.mp4') {
+        json(request, {'video_name': 'stage1.mp4', 'is_intermediate': true});
+      } else if (path == '/api/v1/videos/i/clip.mp4') {
+        json(request, {'video_name': 'clip.mp4', 'is_intermediate': false});
+      } else if (path == '/api/v1/videos/i/clip.mp4/full') {
+        request.response.add(mp4);
+      } else {
+        request.response.statusCode = 404;
+      }
+    });
+    addTearDown(() => server.close(force: true));
+    final graph = jsonEncode({
+      'nodes': {
+        'pos': {'id': 'pos', 'type': 'wan_text_encoder', 'prompt': 'a red fox'},
+        'l2v': {'id': 'l2v', 'type': 'wan_latents_to_video'},
+      },
+    });
+    final ticket = await sendRemix(
+      'invokeai',
+      base,
+      remix(info(source: 'invokeai', raw: [['invokeai_graph', graph]])),
+    );
+    final videos = await ticket.results.toList();
+    expect(videos, hasLength(1), reason: 'intermediate videos are not kept');
+    expect(videos.single.extension, 'mp4');
+    expect(videos.single.isVideo, isTrue);
   });
 
   test('Forge: the pictures in its answer, with their settings', () async {
@@ -1884,6 +1986,25 @@ void main() {
     };
     expect(invokeMadeImages(bare), ['made.png']);
     expect(invokeMadeImages({'results': 'nothing'}), isEmpty);
+  });
+
+  test('an InvokeAI video run gives back the video it made', () {
+    // An LTX/Wan extend: a video node fed in the clip it starts from.
+    final session = {
+      'graph': {
+        'nodes': {
+          'src': {'id': 'src', 'type': 'video', 'video': {'video_name': 'source.mp4'}},
+          'decode': {'id': 'decode', 'type': 'wan_latents_to_video'},
+        },
+      },
+      'prepared_source_mapping': {'p1': 'src', 'p2': 'decode'},
+      'results': {
+        'p1': {'type': 'video_output', 'video': {'video_name': 'source.mp4'}},
+        'p2': {'type': 'video_output', 'video': {'video_name': 'made.mp4'}, 'width': 832, 'height': 480},
+      },
+    };
+    expect(invokeMadeVideos(session), ['made.mp4']);
+    expect(invokeMadeImages(session), isEmpty);
   });
 }
 

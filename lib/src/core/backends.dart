@@ -138,12 +138,21 @@ class ImageInput {
 
 /// A finished picture from a backend, as the file it should be saved as.
 class RemixImage {
-  RemixImage(this.bytes) : extension = imageExtension(bytes);
+  /// [name], the file name the server gave it, settles the extension when
+  /// the bytes alone do not.
+  RemixImage(this.bytes, {String? name}) : extension = imageExtension(bytes, name: name);
   final Uint8List bytes;
 
-  /// png, jpg or webp, by what the bytes are.
+  /// png, jpg, webp or gif, or for a video mp4, webm, mov or mkv: by what
+  /// the bytes are, else by the server's name for it.
   final String extension;
+
+  /// Whether it is a video rather than a still picture.
+  bool get isVideo => videoExtensions.contains(extension);
 }
+
+/// Extensions of the videos a server can bring back.
+const videoExtensions = {'mp4', 'webm', 'mov', 'mkv', 'm4v'};
 
 /// What [sendRemix] queued: a line to show, and the pictures as they finish.
 class RemixTicket {
@@ -269,8 +278,10 @@ Duration remixPatience = const Duration(hours: 3);
 /// How often to ask ComfyUI or InvokeAI whether it is done.
 Duration remixPollEvery = const Duration(seconds: 2);
 
-/// The file extension for an image's [bytes]: png, jpg or webp.
-String imageExtension(List<int> bytes) {
+/// The file extension for [bytes] a server sent: png, jpg, webp or gif,
+/// or for a video mp4, webm, mov or mkv ([name] settles which). png when
+/// nothing else fits.
+String imageExtension(List<int> bytes, {String? name}) {
   bool starts(List<int> magic, [int at = 0]) {
     if (bytes.length < at + magic.length) return false;
     for (var i = 0; i < magic.length; i++) {
@@ -283,6 +294,17 @@ String imageExtension(List<int> bytes) {
   if (starts(const [0x52, 0x49, 0x46, 0x46]) &&
       starts(const [0x57, 0x45, 0x42, 0x50], 8)) {
     return 'webp';
+  }
+  if (starts(const [0x89, 0x50, 0x4E, 0x47])) return 'png';
+  if (starts(const [0x47, 0x49, 0x46, 0x38])) return 'gif';
+  // A video: the name tells the container best (webm and mkv share their
+  // magic, as do mp4, m4v and mov).
+  final dot = name?.lastIndexOf('.') ?? -1;
+  final named = dot < 0 ? '' : name!.substring(dot + 1).toLowerCase();
+  if (videoExtensions.contains(named)) return named;
+  if (starts(const [0x1A, 0x45, 0xDF, 0xA3])) return 'webm';
+  if (starts(const [0x66, 0x74, 0x79, 0x70], 4)) {
+    return starts(const [0x71, 0x74, 0x20, 0x20], 8) ? 'mov' : 'mp4';
   }
   return 'png';
 }
@@ -1016,17 +1038,24 @@ Stream<RemixImage> _comfyResults(String base, List<String> ids, [StreamControlle
         continue;
       }
       for (final output in outputs.values) {
-        final images = output is Map ? output['images'] : null;
-        if (images is! List) continue;
-        for (final image in images) {
-          // Previews are temp files; only what a Save node wrote is kept.
-          if (image is! Map || image['type'] != 'output') continue;
-          final query = Uri(queryParameters: {
-            'filename': '${image['filename']}',
-            'subfolder': '${image['subfolder'] ?? ''}',
-            'type': 'output',
-          }).query;
-          yield RemixImage(await _bytes(client, '$base/view?$query'));
+        if (output is! Map) continue;
+        // Save Image lists its files under `images`; a video comes back
+        // under `images` too (Save Video), or `gifs` or `videos` (Video
+        // Combine and other video nodes).
+        for (final key in const ['images', 'gifs', 'videos', 'video']) {
+          final files = output[key];
+          if (files is! List) continue;
+          for (final file in files) {
+            // Previews are temp files; only what a Save node wrote is kept.
+            if (file is! Map || file['type'] != 'output' || file['filename'] == null) continue;
+            final name = '${file['filename']}';
+            final query = Uri(queryParameters: {
+              'filename': name,
+              'subfolder': '${file['subfolder'] ?? ''}',
+              'type': 'output',
+            }).query;
+            yield RemixImage(await _bytes(client, '$base/view?$query'), name: name);
+          }
         }
       }
       done?.add(id);
@@ -1381,17 +1410,30 @@ Future<String> _invokeUpload(HttpClient client, String base, Uint8List bytes) as
 /// without this they came back as if the run had made them. So a name the
 /// graph itself names as an input, or that an `image` node gave back, is
 /// left out.
-List<String> invokeMadeImages(Map<dynamic, dynamic> session) {
+List<String> invokeMadeImages(Map<dynamic, dynamic> session) =>
+    _invokeMade(session, field: 'image', name: 'image_name');
+
+/// The videos an InvokeAI run made (Wan 2.2, LTX and the like, InvokeAI 7's
+/// Video panel), by name, from its finished [session]: as
+/// [invokeMadeImages], a video the graph was given, or that a `video` node
+/// fed in, is left out.
+List<String> invokeMadeVideos(Map<dynamic, dynamic> session) =>
+    _invokeMade(session, field: 'video', name: 'video_name');
+
+/// What [invokeMadeImages] and [invokeMadeVideos] share: the [field] of
+/// each result (`image` or `video`), known by its [name] key, that the
+/// graph made rather than was given.
+List<String> _invokeMade(Map<dynamic, dynamic> session, {required String field, required String name}) {
   final results = session['results'];
   if (results is! Map) return const [];
   final graph = session['graph'];
   final nodes = graph is Map ? graph['nodes'] : null;
-  // Every picture named anywhere in the graph as sent is one it was given.
+  // Everything named anywhere in the graph as sent is something it was given.
   final given = <String>{};
   void collect(Object? value) {
     if (value is Map) {
-      final name = value['image_name'];
-      if (name is String) given.add(name);
+      final named = value[name];
+      if (named is String) given.add(named);
       value.values.forEach(collect);
     } else if (value is List) {
       value.forEach(collect);
@@ -1411,18 +1453,19 @@ List<String> invokeMadeImages(Map<dynamic, dynamic> session) {
   final names = <String>[];
   for (final MapEntry(:key, :value) in results.entries) {
     if (value is! Map) continue;
-    final image = value['image'];
-    final name = image is Map ? image['image_name'] : null;
-    if (name is! String || given.contains(name) || names.contains(name)) continue;
-    if (typeOf(key) == 'image') continue;
-    names.add(name);
+    final made = value[field];
+    final named = made is Map ? made[name] : null;
+    if (named is! String || given.contains(named) || names.contains(named)) continue;
+    // An `image` or `video` node only hands on what it was given.
+    if (typeOf(key) == field) continue;
+    names.add(named);
   }
   return names;
 }
 
 /// Wait for each of the InvokeAI queue items [ids] and fetch the pictures
-/// it kept (not its intermediate steps), telling [done] as each is dealt
-/// with.
+/// and videos it kept (not its intermediate steps), telling [done] as each
+/// is dealt with.
 Stream<RemixImage> _invokeResults(String base, List<int> ids, [StreamController<String>? done, _Stop? stop]) async* {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
   final api = '$base/api/v1';
@@ -1483,6 +1526,14 @@ Stream<RemixImage> _invokeResults(String base, List<int> ids, [StreamController<
         final dto = await _get(client, '$api/images/i/$path');
         if (dto['is_intermediate'] == true) continue;
         yield RemixImage(await _bytes(client, '$api/images/i/$path/full'));
+      }
+      // A video workflow (InvokeAI 7) hands back a video, kept apart from
+      // its pictures and fetched from its own place.
+      for (final name in invokeMadeVideos(session)) {
+        final path = Uri.encodeComponent(name);
+        final dto = await _get(client, '$api/videos/i/$path');
+        if (dto['is_intermediate'] == true) continue;
+        yield RemixImage(await _bytes(client, '$api/videos/i/$path/full'), name: name);
       }
       done?.add('$id');
     }
