@@ -1410,17 +1410,30 @@ Future<String> _invokeUpload(HttpClient client, String base, Uint8List bytes) as
 /// without this they came back as if the run had made them. So a name the
 /// graph itself names as an input, or that an `image` node gave back, is
 /// left out.
-List<String> invokeMadeImages(Map<dynamic, dynamic> session) {
+List<String> invokeMadeImages(Map<dynamic, dynamic> session) =>
+    _invokeMade(session, field: 'image', name: 'image_name');
+
+/// The videos an InvokeAI run made (Wan 2.2, LTX and the like, InvokeAI 7's
+/// Video panel), by name, from its finished [session]: as
+/// [invokeMadeImages], a video the graph was given, or that a `video` node
+/// fed in, is left out.
+List<String> invokeMadeVideos(Map<dynamic, dynamic> session) =>
+    _invokeMade(session, field: 'video', name: 'video_name');
+
+/// What [invokeMadeImages] and [invokeMadeVideos] share: the [field] of
+/// each result (`image` or `video`), known by its [name] key, that the
+/// graph made rather than was given.
+List<String> _invokeMade(Map<dynamic, dynamic> session, {required String field, required String name}) {
   final results = session['results'];
   if (results is! Map) return const [];
   final graph = session['graph'];
   final nodes = graph is Map ? graph['nodes'] : null;
-  // Every picture named anywhere in the graph as sent is one it was given.
+  // Everything named anywhere in the graph as sent is something it was given.
   final given = <String>{};
   void collect(Object? value) {
     if (value is Map) {
-      final name = value['image_name'];
-      if (name is String) given.add(name);
+      final named = value[name];
+      if (named is String) given.add(named);
       value.values.forEach(collect);
     } else if (value is List) {
       value.forEach(collect);
@@ -1440,18 +1453,19 @@ List<String> invokeMadeImages(Map<dynamic, dynamic> session) {
   final names = <String>[];
   for (final MapEntry(:key, :value) in results.entries) {
     if (value is! Map) continue;
-    final image = value['image'];
-    final name = image is Map ? image['image_name'] : null;
-    if (name is! String || given.contains(name) || names.contains(name)) continue;
-    if (typeOf(key) == 'image') continue;
-    names.add(name);
+    final made = value[field];
+    final named = made is Map ? made[name] : null;
+    if (named is! String || given.contains(named) || names.contains(named)) continue;
+    // An `image` or `video` node only hands on what it was given.
+    if (typeOf(key) == field) continue;
+    names.add(named);
   }
   return names;
 }
 
 /// Wait for each of the InvokeAI queue items [ids] and fetch the pictures
-/// it kept (not its intermediate steps), telling [done] as each is dealt
-/// with.
+/// and videos it kept (not its intermediate steps), telling [done] as each
+/// is dealt with.
 Stream<RemixImage> _invokeResults(String base, List<int> ids, [StreamController<String>? done, _Stop? stop]) async* {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
   final api = '$base/api/v1';
@@ -1512,6 +1526,14 @@ Stream<RemixImage> _invokeResults(String base, List<int> ids, [StreamController<
         final dto = await _get(client, '$api/images/i/$path');
         if (dto['is_intermediate'] == true) continue;
         yield RemixImage(await _bytes(client, '$api/images/i/$path/full'));
+      }
+      // A video workflow (InvokeAI 7) hands back a video, kept apart from
+      // its pictures and fetched from its own place.
+      for (final name in invokeMadeVideos(session)) {
+        final path = Uri.encodeComponent(name);
+        final dto = await _get(client, '$api/videos/i/$path');
+        if (dto['is_intermediate'] == true) continue;
+        yield RemixImage(await _bytes(client, '$api/videos/i/$path/full'), name: name);
       }
       done?.add('$id');
     }

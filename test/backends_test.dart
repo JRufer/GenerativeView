@@ -390,6 +390,54 @@ void main() {
     expect(images.single.bytes[28], 5);
   });
 
+  test('InvokeAI: a video a video workflow made is fetched as a video', () async {
+    final mp4 = Uint8List.fromList([0, 0, 0, 0x20, ...ascii.encode('ftypisom'), ...List.filled(20, 0)]);
+    final (server, base) = await serve((request) async {
+      final path = Uri.decodeFull(request.uri.path);
+      if (path.endsWith('/enqueue_batch')) {
+        json(request, {
+          'batch': {'batch_id': 'b1'},
+          'item_ids': [42],
+        });
+      } else if (path == '/api/v1/queue/default/i/42') {
+        json(request, {
+          'item_id': 42,
+          'status': 'completed',
+          'session': {
+            'results': {
+              'l2v_mid': {'type': 'video_output', 'video': {'video_name': 'stage1.mp4'}},
+              'l2v': {'type': 'video_output', 'video': {'video_name': 'clip.mp4'}},
+            },
+          },
+        });
+      } else if (path == '/api/v1/videos/i/stage1.mp4') {
+        json(request, {'video_name': 'stage1.mp4', 'is_intermediate': true});
+      } else if (path == '/api/v1/videos/i/clip.mp4') {
+        json(request, {'video_name': 'clip.mp4', 'is_intermediate': false});
+      } else if (path == '/api/v1/videos/i/clip.mp4/full') {
+        request.response.add(mp4);
+      } else {
+        request.response.statusCode = 404;
+      }
+    });
+    addTearDown(() => server.close(force: true));
+    final graph = jsonEncode({
+      'nodes': {
+        'pos': {'id': 'pos', 'type': 'wan_text_encoder', 'prompt': 'a red fox'},
+        'l2v': {'id': 'l2v', 'type': 'wan_latents_to_video'},
+      },
+    });
+    final ticket = await sendRemix(
+      'invokeai',
+      base,
+      remix(info(source: 'invokeai', raw: [['invokeai_graph', graph]])),
+    );
+    final videos = await ticket.results.toList();
+    expect(videos, hasLength(1), reason: 'intermediate videos are not kept');
+    expect(videos.single.extension, 'mp4');
+    expect(videos.single.isVideo, isTrue);
+  });
+
   test('Forge: the pictures in its answer, with their settings', () async {
     late Map<String, dynamic> payload;
     final (server, base) = await serve((request) async {
@@ -1938,6 +1986,25 @@ void main() {
     };
     expect(invokeMadeImages(bare), ['made.png']);
     expect(invokeMadeImages({'results': 'nothing'}), isEmpty);
+  });
+
+  test('an InvokeAI video run gives back the video it made', () {
+    // An LTX/Wan extend: a video node fed in the clip it starts from.
+    final session = {
+      'graph': {
+        'nodes': {
+          'src': {'id': 'src', 'type': 'video', 'video': {'video_name': 'source.mp4'}},
+          'decode': {'id': 'decode', 'type': 'wan_latents_to_video'},
+        },
+      },
+      'prepared_source_mapping': {'p1': 'src', 'p2': 'decode'},
+      'results': {
+        'p1': {'type': 'video_output', 'video': {'video_name': 'source.mp4'}},
+        'p2': {'type': 'video_output', 'video': {'video_name': 'made.mp4'}, 'width': 832, 'height': 480},
+      },
+    };
+    expect(invokeMadeVideos(session), ['made.mp4']);
+    expect(invokeMadeImages(session), isEmpty);
   });
 }
 
