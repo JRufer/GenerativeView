@@ -2777,7 +2777,8 @@ class AppState extends ChangeNotifier {
       final part = File('$base.$name.part');
       await part.writeAsBytes(image.bytes, flush: true);
       final jxl = _isUpscale(label) ? upscaleFormat == 'jxl' : remixFormat == 'jxl';
-      if (jxl && !isJxl(path)) {
+      // Only still pictures become JXL; a video or GIF is kept as it came.
+      if (jxl && !image.isVideo && image.extension != 'gif' && !isJxl(path)) {
         final stem = path.substring(0, path.lastIndexOf('.'));
         var dest = '$stem.jxl';
         for (var n = 2; await File(dest).exists(); n++) {

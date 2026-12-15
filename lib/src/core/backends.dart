@@ -138,12 +138,21 @@ class ImageInput {
 
 /// A finished picture from a backend, as the file it should be saved as.
 class RemixImage {
-  RemixImage(this.bytes) : extension = imageExtension(bytes);
+  /// [name], the file name the server gave it, settles the extension when
+  /// the bytes alone do not.
+  RemixImage(this.bytes, {String? name}) : extension = imageExtension(bytes, name: name);
   final Uint8List bytes;
 
-  /// png, jpg or webp, by what the bytes are.
+  /// png, jpg, webp or gif, or for a video mp4, webm, mov or mkv: by what
+  /// the bytes are, else by the server's name for it.
   final String extension;
+
+  /// Whether it is a video rather than a still picture.
+  bool get isVideo => videoExtensions.contains(extension);
 }
+
+/// Extensions of the videos a server can bring back.
+const videoExtensions = {'mp4', 'webm', 'mov', 'mkv', 'm4v'};
 
 /// What [sendRemix] queued: a line to show, and the pictures as they finish.
 class RemixTicket {
@@ -269,8 +278,10 @@ Duration remixPatience = const Duration(hours: 3);
 /// How often to ask ComfyUI or InvokeAI whether it is done.
 Duration remixPollEvery = const Duration(seconds: 2);
 
-/// The file extension for an image's [bytes]: png, jpg or webp.
-String imageExtension(List<int> bytes) {
+/// The file extension for [bytes] a server sent: png, jpg, webp or gif,
+/// or for a video mp4, webm, mov or mkv ([name] settles which). png when
+/// nothing else fits.
+String imageExtension(List<int> bytes, {String? name}) {
   bool starts(List<int> magic, [int at = 0]) {
     if (bytes.length < at + magic.length) return false;
     for (var i = 0; i < magic.length; i++) {
@@ -283,6 +294,17 @@ String imageExtension(List<int> bytes) {
   if (starts(const [0x52, 0x49, 0x46, 0x46]) &&
       starts(const [0x57, 0x45, 0x42, 0x50], 8)) {
     return 'webp';
+  }
+  if (starts(const [0x89, 0x50, 0x4E, 0x47])) return 'png';
+  if (starts(const [0x47, 0x49, 0x46, 0x38])) return 'gif';
+  // A video: the name tells the container best (webm and mkv share their
+  // magic, as do mp4, m4v and mov).
+  final dot = name?.lastIndexOf('.') ?? -1;
+  final named = dot < 0 ? '' : name!.substring(dot + 1).toLowerCase();
+  if (videoExtensions.contains(named)) return named;
+  if (starts(const [0x1A, 0x45, 0xDF, 0xA3])) return 'webm';
+  if (starts(const [0x66, 0x74, 0x79, 0x70], 4)) {
+    return starts(const [0x71, 0x74, 0x20, 0x20], 8) ? 'mov' : 'mp4';
   }
   return 'png';
 }
@@ -1016,17 +1038,24 @@ Stream<RemixImage> _comfyResults(String base, List<String> ids, [StreamControlle
         continue;
       }
       for (final output in outputs.values) {
-        final images = output is Map ? output['images'] : null;
-        if (images is! List) continue;
-        for (final image in images) {
-          // Previews are temp files; only what a Save node wrote is kept.
-          if (image is! Map || image['type'] != 'output') continue;
-          final query = Uri(queryParameters: {
-            'filename': '${image['filename']}',
-            'subfolder': '${image['subfolder'] ?? ''}',
-            'type': 'output',
-          }).query;
-          yield RemixImage(await _bytes(client, '$base/view?$query'));
+        if (output is! Map) continue;
+        // Save Image lists its files under `images`; a video comes back
+        // under `images` too (Save Video), or `gifs` or `videos` (Video
+        // Combine and other video nodes).
+        for (final key in const ['images', 'gifs', 'videos', 'video']) {
+          final files = output[key];
+          if (files is! List) continue;
+          for (final file in files) {
+            // Previews are temp files; only what a Save node wrote is kept.
+            if (file is! Map || file['type'] != 'output' || file['filename'] == null) continue;
+            final name = '${file['filename']}';
+            final query = Uri(queryParameters: {
+              'filename': name,
+              'subfolder': '${file['subfolder'] ?? ''}',
+              'type': 'output',
+            }).query;
+            yield RemixImage(await _bytes(client, '$base/view?$query'), name: name);
+          }
         }
       }
       done?.add(id);

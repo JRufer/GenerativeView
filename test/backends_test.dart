@@ -258,6 +258,60 @@ void main() {
     expect(images.first.extension, 'png');
   });
 
+  test('ComfyUI: a video a Video Combine node saved is fetched as a video', () async {
+    final mp4 = Uint8List.fromList([0, 0, 0, 0x20, ...ascii.encode('ftypisom'), ...List.filled(20, 0)]);
+    final (server, base) = await serve((request) async {
+      final path = request.uri.path;
+      if (path == '/prompt') {
+        json(request, {'prompt_id': 'v'});
+      } else if (path.startsWith('/history/')) {
+        json(request, {
+          'v': {
+            'status': {'status_str': 'success', 'completed': true},
+            'outputs': {
+              '12': {
+                'gifs': [
+                  {'filename': 'clip_00001.mp4', 'subfolder': '', 'type': 'output', 'format': 'video/h264-mp4'},
+                ],
+              },
+            },
+          },
+        });
+      } else if (path == '/view') {
+        expect(request.uri.queryParameters['filename'], 'clip_00001.mp4');
+        request.response.add(mp4);
+      } else {
+        request.response.statusCode = 404;
+      }
+    });
+    addTearDown(() => server.close(force: true));
+    final graph = jsonEncode({
+      '3': {'class_type': 'KSampler', 'inputs': {'seed': 1, 'steps': 20}},
+      '6': {'class_type': 'CLIPTextEncode', 'inputs': {'text': 'a red fox'}},
+      '12': {'class_type': 'VHS_VideoCombine', 'inputs': {'filename_prefix': 'clip'}},
+    });
+    final ticket = await sendRemix(
+      'comfyui',
+      base,
+      remix(info(source: 'comfyui', raw: [['prompt', graph]])),
+    );
+    final images = await ticket.results.toList();
+    expect(images, hasLength(1));
+    expect(images.single.extension, 'mp4');
+    expect(images.single.isVideo, isTrue);
+  });
+
+  test('video types are told apart by their bytes and name', () {
+    final ftyp = [0, 0, 0, 0x20, ...ascii.encode('ftyp')];
+    expect(imageExtension([...ftyp, ...ascii.encode('isom'), 0, 0]), 'mp4');
+    expect(imageExtension([...ftyp, ...ascii.encode('qt  '), 0, 0]), 'mov');
+    expect(imageExtension([0x1A, 0x45, 0xDF, 0xA3, 0, 0]), 'webm');
+    expect(imageExtension([0x1A, 0x45, 0xDF, 0xA3, 0, 0], name: 'x.mkv'), 'mkv');
+    expect(imageExtension(ascii.encode('GIF89a')), 'gif');
+    // A picture's bytes win over its name.
+    expect(imageExtension(tinyPng(), name: 'x.mp4'), 'png');
+  });
+
   test('ComfyUI: a failed run is reported', () async {
     final (server, base) = await serve((request) async {
       if (request.uri.path == '/prompt') {
