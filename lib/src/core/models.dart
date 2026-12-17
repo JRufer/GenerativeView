@@ -296,6 +296,50 @@ List<MapEntry<String, String>> _pairs(Object? raw) {
 }
 
 /// Generation metadata for one file, as parsed by the core.
+/// Named values under a heading, in the order to show them.
+class FieldGroup {
+  const FieldGroup(this.name, this.fields);
+  final String name;
+  final List<MapEntry<String, String>> fields;
+}
+
+/// What a photo editor says about a picture no generator made.
+class PhotoInfo {
+  const PhotoInfo({required this.shot, required this.groups, required this.tags, required this.hasExif});
+
+  factory PhotoInfo.fromJson(Map<String, dynamic> j) {
+    List<FieldGroup> groups(Object? v) => [
+      for (final g in (v as List? ?? const []))
+        if (g is Map) FieldGroup(g['name'] as String? ?? '', _pairs(g['fields'])),
+    ];
+    return PhotoInfo(
+      shot: _pairs(j['shot']),
+      groups: groups(j['groups']),
+      tags: groups(j['tags']),
+      hasExif: j['exif'] == true,
+    );
+  }
+
+  /// The exposure at a glance: shutter, aperture, ISO, focal length.
+  final List<MapEntry<String, String>> shot;
+
+  /// Camera, Exposure, Date, Description, Location and Image, those with
+  /// anything in them.
+  final List<FieldGroup> groups;
+
+  /// Every EXIF, IPTC and XMP tag, by where the file keeps it.
+  final List<FieldGroup> tags;
+
+  final bool hasExif;
+
+  /// All but the full tag list, as plain text, for "copy all".
+  String summary() => [
+    for (final f in shot) '${f.key}: ${f.value}',
+    for (final g in groups)
+      for (final f in g.fields) '${f.key}: ${f.value}',
+  ].join('\n');
+}
+
 class GenInfo {
   GenInfo({
     required this.source,
@@ -314,6 +358,7 @@ class GenInfo {
     this.characters = const [],
     this.serverPrompt = '',
     this.serverNegative = '',
+    this.photo,
   });
 
   final String source;
@@ -340,6 +385,10 @@ class GenInfo {
   /// empty when [prompt] and [negative] serve as they are.
   final String serverPrompt;
   final String serverNegative;
+
+  /// The camera, exposure and file details of a picture with no generation
+  /// data; null for a generated one, and for videos.
+  final PhotoInfo? photo;
 
   bool get hasGeneration => source.isNotEmpty;
 
@@ -427,6 +476,7 @@ class GenInfo {
       ],
       serverPrompt: j['server_prompt'] as String? ?? '',
       serverNegative: j['server_negative'] as String? ?? '',
+      photo: j['photo'] is Map<String, dynamic> ? PhotoInfo.fromJson(j['photo'] as Map<String, dynamic>) : null,
     );
   }
 

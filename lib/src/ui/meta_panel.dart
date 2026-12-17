@@ -65,7 +65,8 @@ String? _settingField(String name) => switch (name.toLowerCase()) {
 /// out in two columns.
 const double _twoColumnWidth = 640;
 
-/// How the selected image was made. Every value is a tap target that copies
+/// How the selected image was made, or for one no generator made, what a
+/// photo editor would say: camera, exposure, and every tag. Every value is a tap target that copies
 /// itself; a right click or a press-and-hold on the seed, a model, a LoRA or
 /// a sampler setting offers to show only the images that share it. Sits
 /// beside the content, or under it in a portrait window.
@@ -203,6 +204,24 @@ class _MetaPanelState extends State<MetaPanel> {
     }
     // What it is and what was asked for …
     final state = widget.state;
+    final photo = info.photo;
+    final camera = photo != null && photo.hasExif;
+    Widget describe() => DescribeCard(
+      key: const ValueKey<String>('describe'),
+      state: state,
+      item: item,
+      missing: photo == null || camera ? 'generation data' : 'generation or camera data',
+    );
+    Widget details(FieldGroup g) => _Section(
+      label: g.name,
+      child: Column(
+        children: [
+          for (final f in g.fields) _Field(name: f.key, value: f.value),
+        ],
+      ),
+    );
+    // How it was shot goes first, beside the rest where there is room.
+    bool shooting(FieldGroup g) => g.name == 'Camera' || g.name == 'Exposure';
     final lead = <Widget>[
       _FileHeader(item: item, info: info),
       NotesBar(state: state, item: item),
@@ -234,7 +253,12 @@ class _MetaPanelState extends State<MetaPanel> {
           ),
         ],
       ),
-      if (!info.hasGeneration) DescribeCard(key: const ValueKey<String>('describe'), state: state, item: item),
+      if (photo != null && photo.shot.isNotEmpty) _ShotStrip(values: photo.shot),
+      if (photo != null)
+        for (final g in photo.groups)
+          if (shooting(g)) details(g),
+      // Beside a photo's own details, describing it is the lesser thing.
+      if (!info.hasGeneration && !camera) describe(),
       if (info.prompt.isNotEmpty)
         _Section(
           label: info.characters.isEmpty ? 'Prompt' : 'Base prompt',
@@ -282,6 +306,12 @@ class _MetaPanelState extends State<MetaPanel> {
     ];
     // … and what it was made with.
     final rest = <Widget>[
+      if (photo != null) ...[
+        for (final g in photo.groups)
+          if (!shooting(g)) details(g),
+        if (camera) describe(),
+        if (photo.tags.isNotEmpty) _TagsSection(key: const ValueKey<String>('all-tags'), groups: photo.tags),
+      ],
       if (info.seed.isNotEmpty || info.model.isNotEmpty)
         _Section(
           label: 'Generation',
@@ -555,12 +585,13 @@ class _FileHeader extends StatelessWidget {
                 ),
               ),
             const Spacer(),
-            if (info.hasGeneration)
+            if (info.hasGeneration || info.photo != null)
               _Chip(
                 label: 'Copy all',
                 tooltip: 'Copy every field as text',
-                onTap: () =>
-                    copyText(context, info.summary(), 'all generation data'),
+                onTap: () => info.hasGeneration
+                    ? copyText(context, info.summary(), 'all generation data')
+                    : copyText(context, info.photo!.summary(), 'all photo details'),
               ),
           ],
         ),
@@ -733,10 +764,12 @@ class _Field extends StatelessWidget {
     this.what,
     this.mono = false,
     this.nameIsValue = false,
+    this.nameWidth = 104,
     this.onMenu,
   });
 
   final String name;
+  final double nameWidth;
   final String value;
   final String? copyValue;
   final String? what;
@@ -774,7 +807,7 @@ class _Field extends StatelessWidget {
           if (nameIsValue)
             Expanded(child: Text(name, style: nameStyle))
           else
-            SizedBox(width: 104, child: Text(name, style: nameStyle)),
+            SizedBox(width: nameWidth, child: Text(name, style: nameStyle)),
           const SizedBox(width: 8),
           if (nameIsValue)
             Text(value, style: valueStyle)
@@ -827,6 +860,117 @@ class _Chip extends StatelessWidget {
   }
 }
 
+/// A photo's exposure at a glance, as a camera's own display has it:
+/// shutter, aperture, ISO and focal length side by side, each copied by a
+/// tap.
+class _ShotStrip extends StatelessWidget {
+  const _ShotStrip({required this.values});
+  final List<MapEntry<String, String>> values;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey<String>('photo-shot'),
+      decoration: BoxDecoration(color: Palette.raised, borderRadius: BorderRadius.circular(6)),
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          for (final v in values)
+            Expanded(
+              child: _Tappable(
+                onTap: () => copyText(context, v.value, v.key.toLowerCase()),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+                child: Column(
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        v.value,
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Palette.text),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(v.key, maxLines: 1, style: const TextStyle(fontSize: 11, color: Palette.faint)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every tag in a photo, as the file has it, folded away until opened. It
+/// stays open from one photo to the next.
+class _TagsSection extends StatefulWidget {
+  const _TagsSection({super.key, required this.groups});
+  final List<FieldGroup> groups;
+
+  @override
+  State<_TagsSection> createState() => _TagsSectionState();
+}
+
+class _TagsSectionState extends State<_TagsSection> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.groups.fold(0, (n, g) => n + g.fields.length);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _FoldHeading(label: 'All tags  ·  $count', open: _open, onTap: () => setState(() => _open = !_open)),
+        if (_open)
+          for (final g in widget.groups) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(left: 6, bottom: 2),
+              child: Text(g.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Palette.muted)),
+            ),
+            for (final f in g.fields) _Field(name: f.key, value: f.value, what: f.key, nameWidth: 150),
+          ],
+      ],
+    );
+  }
+}
+
+/// The heading of a section that opens and closes with a tap.
+class _FoldHeading extends StatelessWidget {
+  const _FoldHeading({required this.label, required this.open, required this.onTap});
+  final String label;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Tappable(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 10.5,
+                letterSpacing: 0.9,
+                fontWeight: FontWeight.w600,
+                color: Palette.faint,
+              ),
+            ),
+          ),
+          Icon(open ? Icons.expand_less : Icons.expand_more, size: 18, color: Palette.faint),
+        ],
+      ),
+    );
+  }
+}
+
 /// The whole ComfyUI graph, one collapsible entry per node.
 class _WorkflowSection extends StatefulWidget {
   const _WorkflowSection({required this.nodes});
@@ -846,30 +990,7 @@ class _WorkflowSectionState extends State<_WorkflowSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Tappable(
-          onTap: () => setState(() => _open = !_open),
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'WORKFLOW  ·  ${nodes.length} NODES',
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    letterSpacing: 0.9,
-                    fontWeight: FontWeight.w600,
-                    color: Palette.faint,
-                  ),
-                ),
-              ),
-              Icon(
-                _open ? Icons.expand_less : Icons.expand_more,
-                size: 18,
-                color: Palette.faint,
-              ),
-            ],
-          ),
-        ),
+        _FoldHeading(label: 'Workflow  ·  ${nodes.length} nodes', open: _open, onTap: () => setState(() => _open = !_open)),
         if (_open)
           for (final node in nodes) ...[
             const SizedBox(height: 4),
