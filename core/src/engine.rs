@@ -1108,7 +1108,7 @@ impl Engine {
                 Ok("null".into())
             }
             "meta" => {
-                let info = meta::extract(Path::new(str_arg(args, "path")?));
+                let info = meta::extract_shown(Path::new(str_arg(args, "path")?));
                 Ok(serde_json::to_string(&info).unwrap_or_default())
             }
             "warm" => {

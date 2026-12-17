@@ -18,7 +18,7 @@ pub struct RawMeta {
     pub texts: Vec<(String, String)>,
 }
 
-type Rd = BufReader<File>;
+pub(super) type Rd = BufReader<File>;
 
 pub fn read_raw(path: &Path) -> io::Result<RawMeta> {
     let file = File::open(path)?;
@@ -62,7 +62,7 @@ pub fn read_raw(path: &Path) -> io::Result<RawMeta> {
     Ok(out)
 }
 
-fn read_some(r: &mut impl Read, buf: &mut [u8]) -> io::Result<usize> {
+pub(super) fn read_some(r: &mut impl Read, buf: &mut [u8]) -> io::Result<usize> {
     let mut n = 0;
     while n < buf.len() {
         match r.read(&mut buf[n..])? {
@@ -73,7 +73,7 @@ fn read_some(r: &mut impl Read, buf: &mut [u8]) -> io::Result<usize> {
     Ok(n)
 }
 
-fn read_vec(r: &mut impl Read, len: u64) -> io::Result<Vec<u8>> {
+pub(super) fn read_vec(r: &mut impl Read, len: u64) -> io::Result<Vec<u8>> {
     let mut v = Vec::new();
     r.take(len).read_to_end(&mut v)?;
     if v.len() as u64 != len {
@@ -83,14 +83,14 @@ fn read_vec(r: &mut impl Read, len: u64) -> io::Result<Vec<u8>> {
 }
 
 /// Bytes -> String. Valid UTF-8 is taken as is, anything else as Latin-1.
-fn text_from(bytes: &[u8]) -> String {
+pub(super) fn text_from(bytes: &[u8]) -> String {
     match std::str::from_utf8(bytes) {
         Ok(s) => s.to_string(),
         Err(_) => bytes.iter().map(|&b| b as char).collect(),
     }
 }
 
-fn inflate(data: &[u8]) -> Option<Vec<u8>> {
+pub(super) fn inflate(data: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     flate2::read::ZlibDecoder::new(data).take(MAX_BLOB).read_to_end(&mut out).ok()?;
     Some(out)
@@ -127,7 +127,25 @@ fn read_jxl(r: &mut Rd, file_len: u64, out: &mut RawMeta) -> io::Result<()> {
         out.width = width;
         out.height = height;
     }
-    if !head.starts_with(b"\0\0\0\x0cJXL ") {
+    boxes_of_jxl(r, file_len, &mut |kind, body| match kind {
+        kind if kind == crate::jxl::META_BOX => out.texts.extend(crate::jxl::unpack_texts(&body)),
+        // Four bytes say where in the box the TIFF stream starts.
+        b"Exif" if body.len() >= 4 => {
+            let skip = u32::from_be_bytes([body[0], body[1], body[2], body[3]]) as usize;
+            if let Some(tiff) = skip.checked_add(4).and_then(|at| body.get(at..)) {
+                parse_exif(tiff, &mut out.texts);
+            }
+        }
+        _ => {}
+    })
+}
+
+/// Hand each metadata box of a `.jxl` container to `take`; a bare
+/// codestream has none.
+pub(super) fn boxes_of_jxl(r: &mut Rd, file_len: u64, take: &mut dyn FnMut(&[u8; 4], Vec<u8>)) -> io::Result<()> {
+    r.seek(SeekFrom::Start(0))?;
+    let mut magic = [0u8; 8];
+    if read_some(r, &mut magic)? < 8 || &magic != b"\0\0\0\x0cJXL " {
         return Ok(());
     }
     let mut at = 0u64;
@@ -147,22 +165,9 @@ fn read_jxl(r: &mut Rd, file_len: u64, out: &mut RawMeta) -> io::Result<()> {
             n => u64::from(n),
         };
         let Some(end) = at.checked_add(size).filter(|e| *e > at && *e >= start && *e <= file_len) else { break };
-        match &header[4..8] {
-            kind if kind == crate::jxl::META_BOX => {
-                let body = read_vec(r, end - start)?;
-                out.texts.extend(crate::jxl::unpack_texts(&body));
-            }
-            b"Exif" => {
-                let body = read_vec(r, end - start)?;
-                // Four bytes say where in the box the TIFF stream starts.
-                if body.len() >= 4 {
-                    let skip = u32::from_be_bytes([body[0], body[1], body[2], body[3]]) as usize;
-                    if let Some(tiff) = body.get(4 + skip..) {
-                        parse_exif(tiff, &mut out.texts);
-                    }
-                }
-            }
-            _ => {}
+        let kind = [header[4], header[5], header[6], header[7]];
+        if (&kind == crate::jxl::META_BOX || matches!(&kind, b"Exif" | b"xml ")) && end - start <= MAX_BLOB {
+            take(&kind, read_vec(r, end - start)?);
         }
         at = end;
     }
@@ -208,7 +213,7 @@ fn read_png(r: &mut Rd, out: &mut RawMeta) -> io::Result<()> {
     Ok(())
 }
 
-fn png_text(kind: &[u8; 4], data: &[u8], texts: &mut Vec<(String, String)>) {
+pub(super) fn png_text(kind: &[u8; 4], data: &[u8], texts: &mut Vec<(String, String)>) {
     if kind == b"eXIf" {
         parse_exif(data, texts);
         return;
@@ -339,7 +344,7 @@ fn split_keyed_json(s: &str) -> Option<(&str, &str)> {
 }
 
 /// EXIF UserComment: 8-byte charset id followed by the text.
-fn user_comment(bytes: &[u8], tiff_le: bool) -> String {
+pub(super) fn user_comment(bytes: &[u8], tiff_le: bool) -> String {
     if bytes.len() < 8 {
         return text_from(bytes);
     }

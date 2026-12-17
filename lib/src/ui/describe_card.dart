@@ -13,9 +13,12 @@ import 'remix_dialog.dart' show openRemix;
 /// subject, setting, style and light, each switched in or out with a tap,
 /// ready to remix or copy. Only when asked: describing takes a moment.
 class DescribeCard extends StatefulWidget {
-  const DescribeCard({super.key, required this.state, required this.item});
+  const DescribeCard({super.key, required this.state, required this.item, this.missing = 'generation data'});
   final AppState state;
   final MediaItem item;
+
+  /// What the file was found not to have.
+  final String missing;
 
   @override
   State<DescribeCard> createState() => _DescribeCardState();
@@ -101,7 +104,7 @@ class _DescribeCardState extends State<DescribeCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('No generation data found in this file.', style: TextStyle(color: Palette.muted, fontSize: 13)),
+            Text('No ${widget.missing} found in this file.', style: const TextStyle(color: Palette.muted, fontSize: 13)),
             const SizedBox(height: 8),
             if (installed)
               OutlinedButton.icon(

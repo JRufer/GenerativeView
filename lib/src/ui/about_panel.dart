@@ -63,6 +63,8 @@ const List<(String, List<Credit>)> credits = [
       Credit('Rayon', 'Using every core', 'MIT / Apache-2.0', 'https://github.com/rayon-rs/rayon'),
       Credit('notify', 'Watching folders for new pictures', 'CC0-1.0', 'https://github.com/notify-rs/notify'),
       Credit('Serde', 'Reading generation metadata', 'MIT / Apache-2.0', 'https://serde.rs'),
+      Credit('kamadak-exif', 'Reading photos\' camera data', 'BSD-2-Clause', 'https://github.com/kamadak/exif-rs'),
+      Credit('roxmltree', 'Reading photos\' captions and keywords (XMP)', 'MIT / Apache-2.0', 'https://github.com/RazrFalcon/roxmltree'),
       Credit('flate2', 'Compressed metadata and model files', 'MIT / Apache-2.0', 'https://github.com/rust-lang/flate2-rs'),
       Credit('xxhash-rust', 'Fast file fingerprints', 'BSL-1.0', 'https://github.com/DoumanAsh/xxhash-rust'),
       Credit('Crossbeam', 'Work queues', 'MIT / Apache-2.0', 'https://github.com/crossbeam-rs/crossbeam'),

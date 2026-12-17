@@ -12,6 +12,7 @@ pub mod comfy;
 pub mod container;
 pub mod invoke;
 mod novelai;
+pub mod photo;
 mod stealth;
 mod json;
 
@@ -93,6 +94,10 @@ pub struct GenInfo {
     pub duration_ms: u64,
     /// Raw text blobs exactly as stored in the file (workflow JSON etc.).
     pub raw: Vec<(String, String)>,
+    /// For a picture no generator made: what a photo editor says of it.
+    /// Only [`extract_shown`] fills it in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub photo: Option<photo::PhotoInfo>,
     /// Additional searchable text that is not shown as a field of its own.
     #[serde(skip)]
     pub extra: String,
@@ -419,6 +424,21 @@ pub fn extract(path: &Path) -> GenInfo {
         Ok(raw) => parse(raw),
         Err(_) => GenInfo::default(),
     }
+}
+
+/// [`extract`], for the picture being looked at: one with no generation data
+/// comes with its camera, exposure and file details instead.
+pub fn extract_shown(path: &Path) -> GenInfo {
+    let mut info = extract(path);
+    if info.source.is_empty() {
+        info.photo = photo::read(path, &info);
+        // The size it is shown at, a photo taken upright being stored on
+        // its side.
+        if info.photo.as_ref().is_some_and(|p| p.turned) {
+            std::mem::swap(&mut info.width, &mut info.height);
+        }
+    }
+    info
 }
 
 /// Media kind by file extension: Some(false) image, Some(true) video.

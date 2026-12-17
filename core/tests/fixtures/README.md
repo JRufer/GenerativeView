@@ -19,3 +19,7 @@ the ways ComfyUI tools store it:
 characters, from the app's author. The tests put them back as PNG text
 chunks, as WebP EXIF (NovelAI's WebP layout) and hidden in the alpha
 channel.
+
+`photo.jpg` is a drawn landscape with the EXIF, XMP, IPTC and colour profile a
+camera and a photo editor leave in a file, made by `photo_make.py`. The camera
+is invented.
