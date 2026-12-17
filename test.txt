@@ -1,0 +1,630 @@
+Resolving dependencies...
+Downloading packages...
+  archive 4.5.2 (4.7.1 available)
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  dbus 0.8.0 (0.8.1 available)
+  hooks 2.0.2 (2.2.0 available)
+  http 1.6.0 (1.7.0 available)
+  http_parser 4.1.2 (4.1.3 available)
+  image 4.12.0 (4.13.1 available)
+  jni 1.1.0 (1.3.0 available)
+  jni_flutter 1.0.4+1 (1.1.1 available)
+  jni_util 1.0.0 (1.0.1 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  meta 1.18.3 (1.19.0 available)
+  objective_c 9.5.0 (9.6.4 available)
+  permission_handler 13.0.2 (13.1.1 available)
+  permission_handler_android 14.1.0 (14.2.1 available)
+  permission_handler_apple 9.6.2 (9.7.0 available)
+  permission_handler_html 0.1.4+1 (0.1.5 available)
+  permission_handler_platform_interface 4.4.1 (4.5.0 available)
+  permission_handler_windows 0.2.2 (0.2.8 available)
+  petitparser 7.0.2 (7.3.0 available)
+  posix 6.5.2 (6.5.4 available)
+  record_use 0.6.0 (1.1.1 available)
+  safe_local_storage 2.0.6 (2.0.7 available)
+  sync_http 0.3.1 (0.3.2 available)
+  synchronized 3.5.0 (3.6.1+3 available)
+  test_api 0.7.12 (0.7.16 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  vm_service 15.3.0 (15.4.0 available)
+  wakelock_plus 1.8.1 (1.8.2 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.0.1 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart
+00:00 +0: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: a tile keeps what holds everywhere and what it shows, never the rest
+00:00 +1: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: a tile with nothing left asks for detail
+00:00 +2: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: a hand is drawn as a hand, with no person or face in it
+00:00 +3: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: a face keeps what is seen around it
+00:00 +4: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: negatives gain what a part should not be
+00:00 +5: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: LoRA tags are kept as written
+00:00 +6: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: a core reply is read, and a failing core leaves the subjects out
+00:00 +7: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: tiles are never asked for a subject, even one the model sees
+00:00 +8: /home/runner/work/GenerativeView/GenerativeView/test/piece_prompts_test.dart: without the content model only the marks are gone by
+00:02 +9: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: (setUpAll)
+00:02 +9: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience terms the panel reads back what it writes
+00:02 +10: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience terms aiming higher weights up words already there, never down
+00:02 +11: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) answers
+  Skip: GV_LIVE_COMFYUI not set
+00:02 +11 ~1: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~1: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) SDXL text to image, two pictures
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~2: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~2: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) SDXL image to image from that picture
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~3: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~3: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) SDXL only the painted half redrawn
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~4: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~4: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) SDXL picked up again after the app was closed
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~5: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~5: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) Krea 2 text to image, two pictures
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~6: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~6: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) Krea 2 image to image from that picture
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~7: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~7: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) Krea 2 only the painted half redrawn
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~8: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~8: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: ComfyUI (live) Krea 2 picked up again after the app was closed
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~9: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~9: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) answers
+  Skip: GV_LIVE_INVOKEAI not set
+00:02 +11 ~10: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~10: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) SDXL text to image, two pictures
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~11: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~11: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) SDXL image to image from that picture
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~12: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~12: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) SDXL only the painted half redrawn
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~13: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~13: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) SDXL picked up again after the app was closed
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~14: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~14: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) Krea 2 text to image, two pictures
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~15: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~15: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) Krea 2 image to image from that picture
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~16: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~16: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) Krea 2 only the painted half redrawn
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~17: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~17: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: InvokeAI (live) Krea 2 picked up again after the app was closed
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~18: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~18: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) answers
+  Skip: GV_LIVE_FORGE not set
+00:02 +11 ~19: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~19: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) SDXL text to image, two pictures
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~20: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~20: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) SDXL image to image from that picture
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~21: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~21: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) SDXL only the painted half redrawn
+  Skip: GV_LIVE_SDXL_MODEL not set
+00:02 +11 ~22: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~22: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) SDXL picked up again after the app was closed
+  Skip: Forge keeps no jobs to ask about later
+00:02 +11 ~23: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~23: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) Krea 2 text to image, two pictures
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~24: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~24: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) Krea 2 image to image from that picture
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~25: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~25: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) Krea 2 only the painted half redrawn
+  Skip: GV_LIVE_KREA2_MODEL not set
+00:02 +11 ~26: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:02 +11 ~26: /home/runner/work/GenerativeView/GenerativeView/test/live_remix_test.dart: Forge / A1111 (live) Krea 2 picked up again after the app was closed
+  Skip: Forge keeps no jobs to ask about later
+00:02 +11 ~27: /home/runner/work/GenerativeView/GenerativeView/test/audience_test.dart: audience filter and badges, on the fold-closed
+00:05 +12 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:07 +13 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:09 +14 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:10 +15 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:11 +16 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:13 +17 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:14 +18 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:15 +19 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:16 +20 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:17 +21 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:19 +22 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:21 +23 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:22 +24 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:23 +25 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +26 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +27 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +28 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +29 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +30 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +31 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +32 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +33 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:24 +34 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:25 +35 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:25 +36 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:25 +37 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-closed
+00:25 +38 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:25 +39 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:25 +40 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:25 +41 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:25 +42 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:25 +43 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:25 +44 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:25 +45 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:26 +46 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:26 +47 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:26 +48 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:26 +49 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:26 +50 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:26 +51 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:27 +52 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:27 +53 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:44 +54 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the fold-open
+00:46 +55 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the fold-open
+01:00 +56 ~27: /home/runner/work/GenerativeView/GenerativeView/test/ui_audit_test.dart: the common screens, on the tab
+01:07 +57 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:07 +58 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:07 +59 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:07 +60 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:07 +61 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +62 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +63 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +64 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +65 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +66 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +67 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +68 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +69 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:08 +70 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +71 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +72 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +73 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +74 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +75 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +76 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +77 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +78 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +79 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +80 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +81 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +82 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +83 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +84 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +85 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +86 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +87 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +88 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +89 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +90 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +91 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +92 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +93 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +94 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +95 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +96 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +97 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +98 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +99 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +100 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +101 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +102 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +103 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +104 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +105 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +106 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +107 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +108 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +109 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +110 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +111 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +112 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +113 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +114 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +115 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:13 +116 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:14 +117 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:14 +118 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:14 +119 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture, on the tab
+01:16 +120 ~27: /home/runner/work/GenerativeView/GenerativeView/test/render_queue_test.dart: with the app a remix for a server that is off is offered the queue, and sent once the server is back
+01:20 +121 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture needs a model and a prompt, and SD 1.x starts at 512
+01:23 +122 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: a new picture needs a model and a prompt, and SD 1.x starts at 512
+01:23 +123 ~27: /home/runner/work/GenerativeView/GenerativeView/test/new_picture_test.dart: (tearDownAll)
+01:24 +123 ~27: /home/runner/work/GenerativeView/GenerativeView/test/model_download_test.dart: a large file comes in pieces at once, through a redirect
+01:24 +124 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:24 +125 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:24 +126 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +127 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +128 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +129 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +130 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +131 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +132 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +133 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +134 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:25 +135 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:26 +136 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:26 +137 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:26 +138 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:26 +139 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+GALLERY: 127 items, 30 thumbnails on screen after 68 ms
+GALLERY: "fennec model:flux" -> 8 items
+01:28 +140 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:29 +141 ~27: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:29 +141 ~28: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:29 +141 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gallery_test.dart: real images: grid, search, metadata, focus
+01:34 +142 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:34 +143 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:34 +144 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:34 +145 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +146 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +147 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +148 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +149 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +150 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +151 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +152 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +153 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:35 +154 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +155 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +156 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +157 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +158 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +159 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +160 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +161 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +162 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +163 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +164 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +165 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:36 +166 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:41 +167 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-closed
+01:41 +168 ~29: /home/runner/work/GenerativeView/GenerativeView/test/features_test.dart: the filter panel narrows by facet, rating and flag
+01:43 +169 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-closed
+01:44 +170 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-closed
+01:44 +171 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-closed
+01:46 +172 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-closed
+01:47 +173 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-closed
+01:48 +174 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-closed
+01:48 +175 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-closed
+01:52 +176 ~29: /home/runner/work/GenerativeView/GenerativeView/test/features_test.dart: the keyboard shortcuts list, and the best rated
+01:52 +177 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-closed
+01:53 +178 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-closed
+02:02 +179 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-closed
+02:03 +180 ~29: /home/runner/work/GenerativeView/GenerativeView/test/features_test.dart: hires fix: the upscale goes to a server as image to image, and what comes back is saved as name_hires1
+02:03 +181 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:07 +182 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:08 +183 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:09 +184 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:11 +185 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:12 +186 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:13 +187 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:13 +188 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:13 +189 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:13 +190 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:13 +191 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-closed
+02:14 +192 ~29: /home/runner/work/GenerativeView/GenerativeView/test/features_test.dart: the remix panel lists the picture's LoRAs, folded away
+02:14 +193 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:16 +194 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:17 +195 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:18 +196 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:19 +197 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:19 +198 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:19 +199 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:20 +200 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:21 +201 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:21 +202 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:23 +203 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:24 +204 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:24 +205 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +206 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +207 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +208 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +209 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +210 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +211 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +212 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +213 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +214 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +215 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +216 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the fold-open
+02:25 +217 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:25 +218 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:25 +219 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:25 +220 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:25 +221 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:28 +222 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:29 +223 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:31 +224 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:32 +225 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:33 +226 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:34 +227 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:36 +228 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the fold-open
+02:36 +229 ~29: /home/runner/work/GenerativeView/GenerativeView/test/artist_tools_test.dart: what works, on the fold-open
+02:37 +230 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:38 +231 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:39 +232 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:40 +233 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:42 +234 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:42 +235 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:44 +236 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:45 +237 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:46 +238 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the fold-open
+02:46 +239 ~29: /home/runner/work/GenerativeView/GenerativeView/test/artist_tools_test.dart: breed from ticked pictures, on the tab
+02:47 +240 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:48 +241 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:50 +242 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:51 +243 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:52 +244 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +245 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +246 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +247 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +248 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +249 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +250 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +251 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +252 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +253 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +254 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +255 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:53 +256 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +257 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +258 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +259 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +260 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +261 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +262 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +263 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +264 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:54 +265 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:56 +266 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:57 +267 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the fold-open
+02:57 +268 ~29: /home/runner/work/GenerativeView/GenerativeView/test/photo_test.dart: a photo shows its camera data, on the tab
+02:58 +269 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+02:59 +270 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+02:59 +271 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+02:59 +272 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+02:59 +273 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+02:59 +274 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:00 +275 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:01 +276 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:01 +277 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:02 +278 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:03 +279 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:04 +280 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:04 +281 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:04 +282 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:04 +283 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +284 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +285 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +286 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +287 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +288 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +289 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +290 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +291 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:05 +292 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:06 +293 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:07 +294 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: wildcards in remix, on the tab
+03:09 +295 ~29: /home/runner/work/GenerativeView/GenerativeView/test/jxl_test.dart: a .jxl is listed, read, shown and sent on as a PNG
+03:10 +296 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the tab
+03:18 +297 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the tab
+03:20 +298 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: extend and select in the mask editor, on the tab
+03:20 +299 ~29: /home/runner/work/GenerativeView/GenerativeView/test/app_test.dart: a tap on the top bar scrolls the grid back to the top
+03:20 +300 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:20 +301 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:21 +302 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:21 +303 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:22 +304 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:24 +305 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:25 +306 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:27 +307 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:29 +308 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: the detail pass and tiles in upscale, on the tab
+03:30 +309 ~29: /home/runner/work/GenerativeView/GenerativeView/test/app_test.dart: an image copies, metadata and all, from its menu
+03:31 +310 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:32 +311 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:36 +312 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:37 +313 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:38 +314 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:39 +315 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:39 +316 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:39 +317 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:39 +318 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:39 +319 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:39 +320 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:39 +321 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +322 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +323 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +324 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +325 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +326 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +327 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +328 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +329 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +330 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +331 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:40 +332 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:41 +333 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:41 +334 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:41 +335 ~29: /home/runner/work/GenerativeView/GenerativeView/test/gen_tools_test.dart: faces and hands in remix, and models to download, on the tab
+03:41 +336 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker picking one closes the picker with it
+03:41 +337 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker the picture's own model is a row of its own
+03:42 +338 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +339 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +340 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +341 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +342 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +343 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +344 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +345 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +346 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +347 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +348 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +349 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: picker a model whose kind is not known can be given one, and moves to its group
+03:42 +350 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI its own SDXL picture image to image: the canvas extended, the new area drawn
+03:42 +351 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +352 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +353 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +354 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +355 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +356 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +357 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +358 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +359 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +360 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +361 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +362 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +363 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +364 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +365 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +366 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +367 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +368 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +369 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +370 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +371 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +372 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +373 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +374 ~29: /home/runner/work/GenerativeView/GenerativeView/test/model_picker_test.dart: LoRAs one whose kind is set by hand is offered with those that fit
+03:42 +375 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI an SDXL picture from elsewhere image to image: started from the picture at the strength set
+03:42 +376 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI an SDXL picture from elsewhere image to image: only the painted area redrawn
+03:42 +377 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI an SDXL picture from elsewhere image to image: the canvas extended, the new area drawn
+03:42 +378 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI an SDXL picture from elsewhere hires fix: twice the size, refined at low strength
+03:42 +379 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere text to image: the prompt as edited
+03:42 +380 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere text to image: the seed asked for, then one more per picture
+03:42 +381 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere text to image: the size set
+03:42 +382 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere text to image: steps and CFG set
+03:42 +383 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere text to image: the model the picture was made with
+03:42 +384 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere text to image: another model chosen in Remix
+03:42 +385 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere LoRA: one the picture was not made with, added by a preset
+03:42 +386 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere LoRA: its weight moved
+03:42 +387 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere LoRA: switched off
+03:42 +388 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere image to image: started from the picture at the strength set
+03:42 +389 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere image to image: only the painted area redrawn
+03:42 +390 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere image to image: the canvas extended, the new area drawn
+03:43 +391 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: ComfyUI a Krea 2 picture from elsewhere hires fix: twice the size, refined at low strength
+03:43 +392 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture text to image: the prompt as edited
+03:43 +393 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture text to image: the seed asked for, then one more per picture
+03:43 +394 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture text to image: the size set
+03:43 +395 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture text to image: steps and CFG set
+03:43 +396 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture text to image: the model the picture was made with
+03:43 +397 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture text to image: another model chosen in Remix
+03:43 +398 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture LoRA: one the picture was not made with, added by a preset
+03:43 +399 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture LoRA: its weight moved
+03:43 +400 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture LoRA: switched off
+03:43 +401 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture image to image: started from the picture at the strength set
+03:43 +402 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture image to image: only the painted area redrawn
+03:43 +403 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture image to image: the canvas extended, the new area drawn
+03:43 +404 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own SDXL picture hires fix: twice the size, refined at low strength
+03:43 +405 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture text to image: the prompt as edited
+03:43 +406 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture text to image: the seed asked for, then one more per picture
+03:43 +407 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture text to image: the size set
+03:43 +408 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture text to image: steps and CFG set
+03:43 +409 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture text to image: the model the picture was made with
+03:43 +410 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture text to image: another model chosen in Remix
+03:43 +411 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture LoRA: one the picture was not made with, added by a preset
+03:43 +412 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture LoRA: its weight moved
+03:43 +413 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture LoRA: switched off
+03:43 +414 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture image to image: started from the picture at the strength set
+03:43 +415 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture image to image: only the painted area redrawn
+03:43 +416 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture image to image: the canvas extended, the new area drawn
+03:43 +417 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI its own Krea 2 picture hires fix: twice the size, refined at low strength
+03:43 +418 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere text to image: the prompt as edited
+03:43 +419 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere text to image: the seed asked for, then one more per picture
+03:43 +420 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere text to image: the size set
+03:43 +421 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere text to image: steps and CFG set
+03:43 +422 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere text to image: the model the picture was made with
+03:43 +423 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere text to image: another model chosen in Remix
+03:43 +424 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere LoRA: one the picture was not made with, added by a preset
+03:43 +425 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere LoRA: its weight moved
+03:43 +426 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere LoRA: switched off
+03:43 +427 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere image to image: started from the picture at the strength set
+03:43 +428 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere image to image: only the painted area redrawn
+03:43 +429 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere image to image: the canvas extended, the new area drawn
+03:43 +430 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI an SDXL picture from elsewhere hires fix: twice the size, refined at low strength
+03:43 +431 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere text to image: the prompt as edited
+03:43 +432 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere text to image: the seed asked for, then one more per picture
+03:43 +433 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere text to image: the size set
+03:43 +434 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere text to image: steps and CFG set
+03:43 +435 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere text to image: the model the picture was made with
+03:43 +436 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere text to image: another model chosen in Remix
+03:43 +437 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere LoRA: one the picture was not made with, added by a preset
+03:43 +438 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere LoRA: its weight moved
+03:43 +439 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere LoRA: switched off
+03:43 +440 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere image to image: started from the picture at the strength set
+03:43 +441 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere image to image: only the painted area redrawn
+03:43 +442 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere image to image: the canvas extended, the new area drawn
+03:43 +443 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: InvokeAI a Krea 2 picture from elsewhere hires fix: twice the size, refined at low strength
+03:43 +444 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture text to image: the prompt as edited
+03:43 +445 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture text to image: the seed asked for, then one more per picture
+03:43 +446 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture text to image: the size set
+03:43 +447 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture text to image: steps and CFG set
+03:43 +448 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture text to image: the model the picture was made with
+03:43 +449 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture text to image: another model chosen in Remix
+03:43 +450 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture LoRA: one the picture was not made with, added by a preset
+03:43 +451 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture LoRA: its weight moved
+03:43 +452 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture LoRA: switched off
+03:43 +453 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture image to image: started from the picture at the strength set
+03:43 +454 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture image to image: only the painted area redrawn
+03:43 +455 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture image to image: the canvas extended, the new area drawn
+03:43 +456 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own SDXL picture hires fix: twice the size, refined at low strength
+03:43 +457 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture text to image: the prompt as edited
+03:43 +458 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture text to image: the seed asked for, then one more per picture
+03:43 +459 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture text to image: the size set
+03:43 +460 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture text to image: steps and CFG set
+03:43 +461 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture text to image: the model the picture was made with
+03:43 +462 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture text to image: another model chosen in Remix
+03:43 +463 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture LoRA: one the picture was not made with, added by a preset
+03:43 +464 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture LoRA: its weight moved
+03:43 +465 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture LoRA: switched off
+03:43 +466 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture image to image: started from the picture at the strength set
+03:43 +467 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture image to image: only the painted area redrawn
+03:43 +468 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture image to image: the canvas extended, the new area drawn
+03:43 +469 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 its own Krea 2 picture hires fix: twice the size, refined at low strength
+03:43 +470 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere text to image: the prompt as edited
+03:43 +471 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere text to image: the seed asked for, then one more per picture
+03:43 +472 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere text to image: the size set
+03:43 +473 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere text to image: steps and CFG set
+03:43 +474 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere text to image: the model the picture was made with
+03:43 +475 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere text to image: another model chosen in Remix
+03:43 +476 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere LoRA: one the picture was not made with, added by a preset
+03:43 +477 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere LoRA: its weight moved
+03:43 +478 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere LoRA: switched off
+03:43 +479 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere image to image: started from the picture at the strength set
+03:43 +480 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere image to image: only the painted area redrawn
+03:43 +481 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere image to image: the canvas extended, the new area drawn
+03:43 +482 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 an SDXL picture from elsewhere hires fix: twice the size, refined at low strength
+03:43 +483 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere text to image: the prompt as edited
+03:43 +484 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere text to image: the seed asked for, then one more per picture
+03:43 +485 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere text to image: the size set
+03:43 +486 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere text to image: steps and CFG set
+03:43 +487 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere text to image: the model the picture was made with
+03:43 +488 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere text to image: another model chosen in Remix
+03:43 +489 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere LoRA: one the picture was not made with, added by a preset
+03:43 +490 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere LoRA: its weight moved
+03:43 +491 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere LoRA: switched off
+03:43 +492 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere image to image: started from the picture at the strength set
+03:43 +493 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere image to image: only the painted area redrawn
+03:43 +494 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere image to image: the canvas extended, the new area drawn
+03:43 +495 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: Forge / A1111 a Krea 2 picture from elsewhere hires fix: twice the size, refined at low strength
+03:43 +496 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: a LoRA the server does not have ComfyUI skips it and says so
+03:43 +497 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: a LoRA the server does not have InvokeAI skips it and says so
+03:43 +498 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: the models a server lists ComfyUI
+03:43 +499 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: the models a server lists InvokeAI
+03:43 +500 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: the models a server lists Forge / A1111
+03:43 +501 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: the models a server lists ComfyUI lists models loaded on their own too
+03:43 +502 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: every server is in the table
+03:43 +503 ~29: /home/runner/work/GenerativeView/GenerativeView/test/backend_parity_test.dart: a picture from elsewhere can go to every server
+03:43 +504 ~29: All tests passed!
